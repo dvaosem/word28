@@ -238,6 +238,8 @@ document.addEventListener('input',e=>{const x=e.target;if(x.id==='q'){q=x.value;
 document.addEventListener('change',async e=>{const x=e.target,k=x.dataset.k;if(x.id==='file'){const f=x.files[0];if(f)importText(await f.text());return}
   if(!k)return;if(x.type==='time'&&!x.value)return;S[k]=x.type==='checkbox'?x.checked:x.type==='range'||k==='interval'?+x.value:x.value;saveS();render(true)});
 
+// anonymous visit counter of dvaosem.com, only on the live web page
+if(!app&&/(^|\.)dvaosem\.com$/.test(location.hostname))document.head.append(Object.assign(document.createElement('script'),{src:'/app/h28-track.js',defer:true}));
 let ready=false;
 (async()=>{
   try{S={...DEF,...(app?JSON.parse(app.getSettings()):ls.get('settings',{}))};D=app?JSON.parse(app.getData()):await web.getData();D.removed=D.removed||[]}catch(e){console.error(e);$('#main').innerHTML=`<div class="card">${t('syncFail')}</div>`;return}
