@@ -82,9 +82,13 @@ class WordWidget : AppWidgetProvider() {
         fun views(c: Context, s: JSONObject, w: JSONObject?, options: Bundle?): RemoteViews {
             val rv = RemoteViews(c.packageName, if (s.optBoolean("shadow")) R.layout.widget_word_shadow else R.layout.widget_word)
             val full = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0).let { if (it > 0) it else 250 }
-            // the speaker takes 48 dp beside the text; a narrow widget has it under the text instead
-            val wantsSpeaker = w != null && s.optBoolean("showSpeak"); val speaker = wantsSpeaker && full >= 230
-            val width = full - 24 - (if (speaker) 48 else 0)
+            // The speaker: right after the word, or at one side of the whole text (a narrow widget has no room for that)
+            val wanted = if (w == null || !s.optBoolean("showSpeak")) "" else if (full < 230) "word" else s.optString("speakPos", "word")
+            val width = full - 24 - (if (wanted == "left" || wanted == "right") 48 else 0)
+            // on the smallest widgets a long phrase needs the whole width, so it goes without the speaker
+            val tight = wanted == "word" && w!!.optString("en").let { e -> val z = 14 * c.resources.configuration.fontScale; lines(e, z, width - 44) > 2 || e.split(" ").maxOf { it.length } * CH * z > width - 44 }
+            val speaker = if (tight) "" else wanted
+            val wordWidth = width - (if (speaker == "word") 44 else 0)
             val height = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0).let { if (it > 0) it else 110 } - 16
             val scale = c.resources.configuration.fontScale
 
@@ -105,12 +109,14 @@ class WordWidget : AppWidgetProvider() {
             val en = w?.optString("en") ?: c.getString(R.string.widget_empty)
             val sk = w?.optString("sk").orEmpty(); val ex = w?.optString("ex").orEmpty(); val exSk = w?.optString("exSk").orEmpty()
 
-            // The word shrinks until its longest part fits the width; it may take two lines.
+            // The word shrinks until its longest part fits the width; it takes two lines, three only when it is already at its smallest.
             var size = s.optInt("size", 28).coerceIn(14, 60).toFloat(); val sub = s.optInt("exSize", 15).coerceIn(10, 30).toFloat()
-            while (size > 14 && (en.split(" ").maxOf { it.length } * CH * size * scale > width || lines(en, size * scale, width) > 2)) size -= 1
+            while (size > 14 && (en.split(" ").maxOf { it.length } * CH * size * scale > wordWidth || lines(en, size * scale, wordWidth) > 2)) size -= 1
             val skSize = sub * 1.15f
             // In a low widget the word gives way to its translation.
-            fun high(t: String, sz: Float) = lines(t, sz * scale, width, if (t === en) CH else CH_TEXT) * sz * scale * LINE
+            fun high(t: String, sz: Float) =
+                if (t === en) maxOf(lines(t, sz * scale, wordWidth) * sz * scale * LINE, if (speaker == "word") 28f else 0f)
+                else lines(t, sz * scale, width, CH_TEXT) * sz * scale * LINE
             if (s.optBoolean("showSk") && sk.isNotEmpty()) {
                 var low = size
                 while (low > 16 && high(en, low) + high(sk, skSize) + 4 > height) low -= 1
@@ -119,8 +125,6 @@ class WordWidget : AppWidgetProvider() {
 
             // What does not fit the height is left out whole: first the translated sentence, then the sentence, then the translation.
             var left = height - high(en, size)
-            val speakLow = wantsSpeaker && !speaker && left >= SPEAK_LOW + high(sk, skSize) + 4
-            if (speakLow) left -= SPEAK_LOW
             // "I know / I don't" come with the translation, never before it
             val grades = w != null && s.optBoolean("showGrade") && !hide && width >= 110 && left >= GRADE + high(sk, skSize) + 4
             if (grades) left -= GRADE
@@ -149,7 +153,7 @@ class WordWidget : AppWidgetProvider() {
             val aloud = listOf(en, if (s.optBoolean("showEx")) ex else "").filter { it.isNotEmpty() }.joinToString(". ")
             val speak = PendingIntent.getActivity(c, 4, Intent(c, SpeakActivity::class.java).putExtra(SpeakActivity.TEXT, aloud)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), FLAGS)
-            for ((id, on) in listOf(R.id.speak to speaker, R.id.speakLow to speakLow)) {
+            for ((id, on) in listOf(R.id.speakWord to (speaker == "word"), R.id.speakLeft to (speaker == "left"), R.id.speak to (speaker == "right"))) {
                 rv.setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
                 rv.setInt(id, "setColorFilter", soft)
                 rv.setOnClickPendingIntent(id, speak)
@@ -168,7 +172,6 @@ class WordWidget : AppWidgetProvider() {
         private const val CH = 0.6f       // average width of a letter, in type sizes: the bold word
         private const val CH_TEXT = 0.55f // and the text under it
         private const val LINE = 1.22f
-        private const val SPEAK_LOW = 40
         private const val GRADE = 46
 
         fun lines(t: String, size: Float, width: Int, ch: Float = CH): Int {

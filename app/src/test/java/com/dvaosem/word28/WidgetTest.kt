@@ -131,18 +131,18 @@ class WidgetTest {
     }
 
     @Test fun drawsAndNothingIsCut() {
-        for (g in listOf(false, true)) for ((w, h) in listOf(300 to 160, 360 to 110, 160 to 200, 130 to 60)) for (word in Store.words(c)) {
-            set("showGrade" to g); val v = drawQuiet(w, h, word)
+        for (pos in listOf("word", "left")) for (g in listOf(false, true)) for ((w, h) in listOf(300 to 160, 360 to 110, 160 to 200, 130 to 60)) for (word in Store.words(c)) {
+            set("showGrade" to g, "speakPos" to pos); val v = drawQuiet(w, h, word)
             val content = v.findViewById<View>(R.id.content) as android.view.ViewGroup
             var used = content.paddingTop + content.paddingBottom
+            fun whole(t: TextView) { for (l in 0 until t.lineCount) assertEquals("${t.text} in $w x $h $pos", 0, t.layout.getEllipsisCount(l)) }
             for (i in 0 until content.childCount) content.getChildAt(i).let { ch ->
-                if (ch !is TextView && ch.visibility == View.VISIBLE) used += ch.height + (ch.layoutParams as android.widget.LinearLayout.LayoutParams).topMargin
-                val t = ch as? TextView ?: return@let
-                if (t.visibility == View.VISIBLE) {
-                    used += t.height + (t.layoutParams as android.widget.LinearLayout.LayoutParams).topMargin
-                    for (l in 0 until t.lineCount) assertEquals("${t.text} in $w x $h", 0, t.layout.getEllipsisCount(l))
-                }
+                if (ch.visibility != View.VISIBLE) return@let
+                used += ch.height + (ch.layoutParams as android.widget.LinearLayout.LayoutParams).topMargin
+                if (ch is TextView) whole(ch)
             }
+            whole(v.findViewById(R.id.word))
+            v.findViewById<View>(R.id.speakWord).let { if (it.visibility == View.VISIBLE) assertTrue("speaker kept beside ${word.getString("en")}", it.width >= 44 * 3 - 1) }
             assertTrue("${word.getString("en")} $w x $h uses $used of ${v.height}", used <= v.height + 3)
         }
         val w = Store.words(c)
@@ -169,12 +169,15 @@ class WidgetTest {
     }
 
     @Test fun speakerReadsWhatIsShown() {
-        set(); val w = Store.words(c)[2]
-        val v = drawQuiet(300, 160, w).findViewById<View>(R.id.speak)
+        val w = Store.words(c)[2]
+        set("speakPos" to "left"); assertEquals(View.VISIBLE, drawQuiet(300, 160, w).findViewById<View>(R.id.speakLeft).visibility); draw("left", 300, 160, w)
+        set("speakPos" to "right"); assertEquals(View.VISIBLE, drawQuiet(300, 160, w).findViewById<View>(R.id.speak).visibility)
+        set(); val v = drawQuiet(300, 160, w).findViewById<View>(R.id.speakWord)
+        assertTrue(v.width >= 44 * 3 - 1)
         assertEquals(View.VISIBLE, v.visibility); v.performClick()
         val i = shadowOf(c as android.app.Application).nextStartedActivity
         assertEquals("com.dvaosem.word28.widget.SpeakActivity", i.component!!.className); assertEquals("by the way. By the way, who won?", i.getStringExtra("text"))
-        drawQuiet(160, 200, w).let { n -> assertEquals(View.GONE, n.findViewById<View>(R.id.speak).visibility); assertEquals(View.VISIBLE, n.findViewById<View>(R.id.speakLow).visibility) }
+        drawQuiet(160, 200, w).let { n -> assertEquals(View.GONE, n.findViewById<View>(R.id.speak).visibility); assertEquals(View.VISIBLE, n.findViewById<View>(R.id.speakWord).visibility) }
         set("showSpeak" to false); assertEquals(View.GONE, drawQuiet(300, 160, w).findViewById<View>(R.id.speak).visibility)
 
         org.robolectric.shadows.ShadowTextToSpeech.addLanguageAvailability(java.util.Locale.UK)
