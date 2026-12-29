@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.dvaosem.word28.widget.QuizReminder
 import com.dvaosem.word28.widget.Store
 import com.dvaosem.word28.widget.WordWidget
 import org.json.JSONArray
@@ -37,7 +38,7 @@ class WidgetTest {
     @Before fun setUp() { TimeZone.setDefault(TimeZone.getTimeZone("Europe/Bratislava")); c = RuntimeEnvironment.getApplication() }
 
     private fun at(h: Int, m: Int = 0, day: Int = 29) = Calendar.getInstance().apply { clear(); set(2026, 11, day, h, m) }.timeInMillis
-    private fun set(vararg p: Pair<String, Any>) { val s = Store.DEFAULTS; p.forEach { s.put(it.first, it.second) }; Store.saveSettings(c, s.toString()) }
+    private fun set(vararg p: Pair<String, Any>) { val s = Store.DEFAULTS.put("order", "shuffle"); p.forEach { s.put(it.first, it.second) }; Store.saveSettings(c, s.toString()) }
     private fun id(w: JSONObject?) = w!!.getString("id")
 
     @Test fun changesOncePerSlotAndNeverRepeatsInARound() {
@@ -71,6 +72,52 @@ class WidgetTest {
         draw("empty", 300, 120)
     }
 
+    @Test fun oldSettingsMoveToSmartOrderOnce() {
+        Store.saveSettings(c, """{"order":"shuffle","size":40}"""); assertEquals("smart", Store.settings(c).getString("order")); assertEquals(40, Store.settings(c).getInt("size"))
+        Store.saveSettings(c, """{"order":"list"}"""); assertEquals("list", Store.settings(c).getString("order"))
+        Store.saveSettings(c, Store.DEFAULTS.put("order", "shuffle").toString()); assertEquals("shuffle", Store.settings(c).getString("order"))
+    }
+
+    @Test fun gradingSteps() {
+        val id = id(Store.words(c)[0]); var now = at(9)
+        var w = Store.grade(c, id, false, now)!!; assertEquals(0, w.getInt("box")); assertEquals(now + 3 * H, w.getLong("due"))
+        w = Store.grade(c, id, true, now + H)!!; assertEquals("too early", 0, w.getInt("box"))
+        for (n in 1..5) { now = maxOf(now, w.getLong("due")); w = Store.grade(c, id, true, now)!!; assertEquals(n, w.getInt("box")); assertTrue(w.getLong("due") > now + 20 * H) }
+        w = Store.grade(c, id, true, w.getLong("due"))!!; assertTrue(w.getBoolean("known"))
+        assertFalse(Store.grade(c, id, false, now)!!.has("known"))
+    }
+
+    @Test fun smartOrder() {
+        set("order" to "smart", "learn" to 5, "interval" to 60)
+        val first = (0 until 5).map { id(Store.current(c, at(8) + it * H)) }; assertEquals(5, first.toSet().size)
+        assertEquals("the oldest one comes back", first[0], id(Store.current(c, at(13)))); assertEquals(first[1], id(Store.current(c, at(14))))
+        Store.grade(c, first[1], false, at(14))
+        assertEquals(first[2], id(Store.current(c, at(15)))); assertEquals(first[3], id(Store.current(c, at(16))))
+        assertEquals("not known: back after 3 h", first[1], id(Store.current(c, at(17))))
+        for (i in 0..200) assertNotNull(Store.next(c, at(18) + i * H))
+        for (w in Store.words(c)) for (d in 0..7) Store.grade(c, id(w), true, at(1, 0, 30) + d * 40L * 24 * H)
+        assertNotNull(Store.next(c, at(20)))
+    }
+
+    @Test fun widgetGrades() {
+        set("showGrade" to true, "hideSk" to true); val w = Store.words(c)[2]
+        assertEquals("not before the translation", View.GONE, drawQuiet(300, 200, w).findViewById<View>(R.id.grade).visibility)
+        Store.current(c); Store.reveal(c); val v = drawQuiet(300, 200, w)
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.grade).visibility); v.findViewById<View>(R.id.know).performClick()
+        val i = shadowOf(c as android.app.Application).broadcastIntents.last(); WordWidget().onReceive(c, i)
+        assertEquals(1, Store.words(c)[2].getInt("box"))
+        set("showGrade" to true); draw("grade", 300, 200, w); draw("gradeNarrow", 170, 220, Store.words(c)[3])
+    }
+
+    @Test fun quizReminder() {
+        val am = shadowOf(c.getSystemService(Context.ALARM_SERVICE) as AlarmManager); val nm = shadowOf(c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+        assertEquals(at(19), QuizReminder.nextAt(at(8), "19:00")); assertEquals(at(19, 0, 30), QuizReminder.nextAt(at(19), "19:00"))
+        set(); QuizReminder.schedule(c); assertNull(am.nextScheduledAlarm); QuizReminder.notify(c); assertEquals(0, nm.size())
+        set("quizOn" to true, "quizLast" to QuizReminder.today()); QuizReminder.schedule(c); assertNotNull(am.nextScheduledAlarm); QuizReminder.notify(c); assertEquals(0, nm.size())
+        set("quizOn" to true); QuizReminder().onReceive(c, Intent(QuizReminder.ACTION_QUIZ)); assertEquals(1, nm.size())
+        set("quizOn" to false); QuizReminder.schedule(c); assertNull(am.nextScheduledAlarm)
+    }
+
     private fun draw(name: String, w: Int, h: Int, word: JSONObject? = Store.current(c)): View {
         val o = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, h) }
         val v = WordWidget.views(c, Store.settings(c), word, o).apply(c, FrameLayout(c)); val d = c.resources.displayMetrics.density
@@ -84,12 +131,12 @@ class WidgetTest {
     }
 
     @Test fun drawsAndNothingIsCut() {
-        for ((w, h) in listOf(300 to 160, 360 to 110, 160 to 200, 130 to 60)) for (word in Store.words(c)) {
-            set(); val v = drawQuiet(w, h, word)
+        for (g in listOf(false, true)) for ((w, h) in listOf(300 to 160, 360 to 110, 160 to 200, 130 to 60)) for (word in Store.words(c)) {
+            set("showGrade" to g); val v = drawQuiet(w, h, word)
             val content = v.findViewById<View>(R.id.content) as android.view.ViewGroup
             var used = content.paddingTop + content.paddingBottom
             for (i in 0 until content.childCount) content.getChildAt(i).let { ch ->
-                if (ch !is TextView && ch.visibility == View.VISIBLE) used += ch.height
+                if (ch !is TextView && ch.visibility == View.VISIBLE) used += ch.height + (ch.layoutParams as android.widget.LinearLayout.LayoutParams).topMargin
                 val t = ch as? TextView ?: return@let
                 if (t.visibility == View.VISIBLE) {
                     used += t.height + (t.layoutParams as android.widget.LinearLayout.LayoutParams).topMargin

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.text.Layout
 import android.text.SpannableString
@@ -41,6 +42,10 @@ class WordWidget : AppWidgetProvider() {
                 if (hidden) Store.reveal(c) else Store.next(c)
                 refresh(c)
             }
+            ACTION_KNOW, ACTION_DONT -> {
+                i.getStringExtra("id")?.let { Store.grade(c, it, i.action == ACTION_KNOW) }
+                Store.next(c); refresh(c)
+            }
             ACTION_TICK, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> refresh(c)
             else -> super.onReceive(c, i)
@@ -49,6 +54,8 @@ class WordWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TAP = "com.dvaosem.word28.TAP"
+        const val ACTION_KNOW = "com.dvaosem.word28.KNOW"
+        const val ACTION_DONT = "com.dvaosem.word28.DONT"
         const val ACTION_TICK = "com.dvaosem.word28.TICK"
         private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -67,7 +74,9 @@ class WordWidget : AppWidgetProvider() {
             val s = Store.settings(c); val w = Store.current(c)
             for (id in ids) mgr.updateAppWidget(id, views(c, s, w, mgr.getAppWidgetOptions(id)))
             // RTC without wake-up: the alarm waits for the screen instead of draining the battery at night
-            alarms(c).set(AlarmManager.RTC, Store.nextChange(System.currentTimeMillis(), s) + 500, tick(c))
+            val at = Store.nextChange(System.currentTimeMillis(), s) + 500
+            if (Build.VERSION.SDK_INT < 31 || alarms(c).canScheduleExactAlarms()) alarms(c).setExact(AlarmManager.RTC, at, tick(c))
+            else alarms(c).set(AlarmManager.RTC, at, tick(c))
         }
 
         fun views(c: Context, s: JSONObject, w: JSONObject?, options: Bundle?): RemoteViews {
@@ -112,6 +121,9 @@ class WordWidget : AppWidgetProvider() {
             var left = height - high(en, size)
             val speakLow = wantsSpeaker && !speaker && left >= SPEAK_LOW + high(sk, skSize) + 4
             if (speakLow) left -= SPEAK_LOW
+            // "I know / I don't" come with the translation, never before it
+            val grades = w != null && s.optBoolean("showGrade") && !hide && width >= 110 && left >= GRADE + high(sk, skSize) + 4
+            if (grades) left -= GRADE
             fun room(on: Boolean, t: String, sz: Float): Boolean {
                 if (!on || t.isEmpty()) return false
                 val need = high(t, sz) + 4
@@ -142,13 +154,22 @@ class WordWidget : AppWidgetProvider() {
                 rv.setInt(id, "setColorFilter", soft)
                 rv.setOnClickPendingIntent(id, speak)
             }
+            rv.setViewVisibility(R.id.grade, if (grades) View.VISIBLE else View.GONE)
+            val en28 = s.optString("lang") == "en"
+            for ((id, action, req, label) in listOf(Quad(R.id.dont, ACTION_DONT, 5, if (en28) "Don't know" else "Neviem"), Quad(R.id.know, ACTION_KNOW, 6, if (en28) "I know" else "Viem"))) {
+                rv.setTextViewText(id, label); rv.setTextColor(id, color)
+                rv.setOnClickPendingIntent(id, PendingIntent.getBroadcast(c, req, Intent(c, WordWidget::class.java).setAction(action).putExtra("id", w?.optString("id")), FLAGS))
+            }
             return rv
         }
+
+        private data class Quad(val view: Int, val action: String, val req: Int, val label: String)
 
         private const val CH = 0.6f       // average width of a letter, in type sizes: the bold word
         private const val CH_TEXT = 0.55f // and the text under it
         private const val LINE = 1.22f
         private const val SPEAK_LOW = 40
+        private const val GRADE = 46
 
         fun lines(t: String, size: Float, width: Int, ch: Float = CH): Int {
             var n = 1; var x = 0f; val space = 0.28f * size

@@ -7,6 +7,9 @@ Anglické slovíčka na ploche Androidu: slovo alebo fráza, slovenský preklad 
 ## Čo vie
 - Widget: priehľadné alebo farebné pozadie, farba, písmo, veľkosť, zarovnanie, tieň, reproduktor na prečítanie, skúšanie (preklad až po ťuknutí)
 - Rotácia: 15 minút až 1 deň, náhodne bez opakovania alebo podľa zoznamu, nočný pokoj, kategórie, obľúbené, vynechanie naučených
+- Opakovanie podľa pamäti: čo nevieš, príde o 3 hodiny; čo vieš, o 1, 3, 7, 16 a 35 dní, potom je slovo naučené. Tlačidlá Viem / Neviem v appke aj na widgete
+- Kvíz: 10 otázok, séria dní, denná notifikácia v zvolenom čase
+- Pridanie slova z inej appky cez Zdieľať alebo ponuku pri označenom texte
 - Zoznam: pridať, upraviť, zmazať, hľadať, prečítať nahlas
 - Import CSV, TXT, JSON alebo vloženého textu; export CSV (Excel) a úplná záloha JSON
 - Nové slová z `dvaosem.com/word28/words.json` bez novej inštalácie
@@ -18,3 +21,7 @@ Anglické slovíčka na ploche Androidu: slovo alebo fráza, slovenský preklad 
 
 ## Testy
 `./gradlew testDebugUnitTest` kreslí widget vo viacerých veľkostiach a kontroluje rotáciu.
+
+## Pred vydaním na Google Play
+- nový súkromný podpisový kľúč (`app/debug.keystore` je verejný)
+- odstrániť povolenie `USE_EXACT_ALARM`, Play ho dovoľuje len budíkom a kalendárom

@@ -3,6 +3,7 @@
     <string name="app_name">Word28</string>
     <string name="widget_desc">Anglické slovo s prekladom a vetou, priehľadné pozadie</string>
     <string name="widget_empty">Pridaj slovíčka v appke</string>
+    <string name="add_word">Pridať do Word28</string>
     <string name="speak">Prečítať nahlas</string>
     <string name="no_voice">V telefóne nie je anglický hlas</string>
     <string name="muted">Zvuk médií je stíšený</string>

@@ -1,5 +1,6 @@
 package com.dvaosem.word28.ui
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -11,20 +12,24 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.webkit.*
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.dvaosem.word28.R
+import com.dvaosem.word28.widget.QuizReminder
 import com.dvaosem.word28.widget.Store
 import com.dvaosem.word28.widget.WordWidget
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -48,6 +53,21 @@ class MainActivity : AppCompatActivity() {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
+    @Volatile private var shared = ""
+    @Volatile private var wantsQuiz = false
+
+    private val notifyPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> jsCall("w28OnNotify", ok.toString()) }
+
+    private fun take(i: Intent?) {
+        val text = when (i?.action) {
+            Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
+            Intent.ACTION_PROCESS_TEXT -> i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+            else -> null
+        }
+        if (!text.isNullOrBlank()) shared = text.take(1000)
+        if (i?.getBooleanExtra(QuizReminder.EXTRA_QUIZ, false) == true) wantsQuiz = true
+    }
+
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         filePathCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
         filePathCallback = null
@@ -61,18 +81,49 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun getData(): String = Store.data(c).toString()
         @JavascriptInterface fun saveData(json: String): Boolean = Store.saveData(c, json).also { WordWidget.refresh(c) }
         @JavascriptInterface fun getSettings(): String = Store.settings(c).toString()
-        @JavascriptInterface fun saveSettings(json: String): Boolean = Store.saveSettings(c, json).also { WordWidget.refresh(c) }
+        @JavascriptInterface fun saveSettings(json: String): Boolean = Store.saveSettings(c, json).also { WordWidget.refresh(c); QuizReminder.schedule(c) }
 
         @JavascriptInterface
         fun getState(): String {
             val w = Store.current(c)
             return JSONObject().put("id", w?.optString("id") ?: "").put("nextAt", Store.nextChange(System.currentTimeMillis(), Store.settings(c)))
-                .put("hist", JSONArray(Store.history(c))).toString()
+                .put("hist", JSONArray(Store.history(c))).put("shown", JSONArray(Store.shown(c))).toString()
         }
 
         @JavascriptInterface fun next() { Store.next(c); WordWidget.refresh(c) }
         @JavascriptInterface fun prev() { Store.prev(c); WordWidget.refresh(c) }
         @JavascriptInterface fun show(id: String) { Store.show(c, id); WordWidget.refresh(c) }
+        /** Spaced repetition; answers with the changed word. */
+        @JavascriptInterface fun grade(id: String, ok: Boolean): String = (Store.grade(c, id, ok) ?: JSONObject()).toString()
+
+        /** Text shared from another app, once; empty when there is none. */
+        @JavascriptInterface fun takeShared(): String = shared.also { shared = "" }
+        /** True once after a tap on the quiz notification. */
+        @JavascriptInterface fun takeQuiz(): Boolean = wantsQuiz.also { wantsQuiz = false }
+
+        @JavascriptInterface fun canNotify(): Boolean = NotificationManagerCompat.from(c).areNotificationsEnabled()
+        /** Asks for the notification permission; answers via window.w28OnNotify(allowed). */
+        @JavascriptInterface
+        fun askNotify() = runOnUiThread { if (Build.VERSION.SDK_INT >= 33) notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else jsCall("w28OnNotify", canNotify().toString()) }
+        @JavascriptInterface
+        fun openNotifySettings() = runOnUiThread { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+        @JavascriptInterface fun quizDone() = QuizReminder.clear(c)
+
+        /** Suggested translation from MyMemory (free public service), only on the person's tap; answers via window.w28OnTranslate(source, text or null). */
+        @JavascriptInterface
+        fun translate(text: String) {
+            Thread {
+                val out = try {
+                    val url = "https://api.mymemory.translated.net/get".toHttpUrl().newBuilder().addQueryParameter("q", text.take(200)).addQueryParameter("langpair", "en|sk").build()
+                    OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build().newCall(Request.Builder().url(url).build()).execute().use { r ->
+                        val o = JSONObject(r.body!!.string())
+                        if (r.isSuccessful && o.optInt("responseStatus") == 200) o.getJSONObject("responseData").getString("translatedText").trim().takeIf { it.isNotEmpty() && !it.startsWith("MYMEMORY") } else null
+                    }
+                } catch (e: Exception) { null }
+                jsCall("w28OnTranslate", JSONObject.quote(text) + "," + (if (out == null) "null" else JSONObject.quote(out)))
+            }.start()
+        }
+
         @JavascriptInterface fun widgetCount(): Int = WordWidget.ids(c).size
 
         /** False when the launcher cannot pin a widget by itself. */
@@ -171,6 +222,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webview)
+        if (savedInstanceState == null) take(intent)
+        QuizReminder.schedule(this)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             view.setPadding(b.left, b.top, b.right, b.bottom)
@@ -215,6 +268,7 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); take(i) } // the UI picks it up in onResume
     override fun onResume() { super.onResume(); webView.onResume(); jsCall("w28OnResume", "") }
     override fun onPause() { super.onPause(); webView.onPause() }
     override fun onDestroy() { tts?.shutdown(); webView.destroy(); super.onDestroy() }
