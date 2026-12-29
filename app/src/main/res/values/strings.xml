@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Word28</string>
+    <string name="widget_desc">Anglické slovo s prekladom a vetou, priehľadné pozadie</string>
+    <string name="widget_empty">Pridaj slovíčka v appke</string>
+    <string name="preview_word">by the way</string>
+    <string name="preview_sk">mimochodom</string>
+    <string name="preview_ex">By the way, who won?</string>
+</resources>

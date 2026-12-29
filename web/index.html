@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="sk" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="author" content="dvaosem">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
+<title>Word28</title>
+<style>
+@font-face{font-family:Syne;font-weight:600;font-display:swap;src:url(fonts/syne-latin-600-normal.woff2)}
+@font-face{font-family:Syne;font-weight:700;font-display:swap;src:url(fonts/syne-latin-700-normal.woff2)}
+@font-face{font-family:Syne;font-weight:600;font-display:swap;src:url(fonts/syne-latin-ext-600-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:Syne;font-weight:700;font-display:swap;src:url(fonts/syne-latin-ext-700-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:"Space Mono";font-weight:400;font-display:swap;src:url(fonts/space-mono-latin-400-normal.woff2)}
+@font-face{font-family:"Space Mono";font-weight:700;font-display:swap;src:url(fonts/space-mono-latin-700-normal.woff2)}
+@font-face{font-family:"Space Mono";font-weight:400;font-display:swap;src:url(fonts/space-mono-latin-ext-400-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:"Space Mono";font-weight:700;font-display:swap;src:url(fonts/space-mono-latin-ext-700-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{--bg:#1c1b19;--card:#262522;--card2:#302e2a;--line:#3a3833;--tx:#ece9e2;--dim:#aaa498;--acc:#d08b6c;--onacc:#1c1b19;--ok:#9db38a;--bad:#d98a7a}
+[data-theme=light]{--bg:#f2efea;--card:#fbf9f5;--card2:#e9e4dc;--line:#d8d2c7;--tx:#2b2926;--dim:#6d675d;--acc:#9a4f30;--onacc:#fff;--ok:#56703f;--bad:#a5412c}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 "Space Mono",monospace;padding-bottom:88px;overflow-wrap:anywhere}
+h1,h2,.word{font-family:Syne,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:640px;margin:0 auto;padding:0 16px}
+header{max-width:640px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:20px;font-weight:700}
+header a{color:var(--dim);text-decoration:none;font-size:12px;padding:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.dim{color:var(--dim)}.sm{font-size:12px}
+.word{font-size:34px;line-height:1.15;font-weight:700}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:700}
+.btn.bad{color:var(--bad)}
+.ic{width:44px;height:44px;border-radius:22px;display:inline-flex;align-items:center;justify-content:center;color:var(--dim);flex:none}
+.ic.on{color:var(--acc)}.ic.on svg{fill:currentColor}.ic.chk.on svg{fill:none;stroke-width:2.6}
+.ex{border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:16px 0}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:2px;padding:6px;border-radius:32px;background:color-mix(in srgb,var(--card2) 78%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.35);z-index:5}
+nav button{width:76px;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--dim);gap:2px}
+nav button[aria-current=true]{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+input[type=text],input[type=search],input[type=time],select,textarea{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+textarea{min-height:120px;resize:vertical}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+.sw input{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;transition:background .15s;cursor:pointer}
+.sw input:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:var(--tx);transition:transform .15s}
+.sw input:checked{background:var(--acc)}.sw input:checked:after{transform:translateX(20px);background:var(--onacc)}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;min-height:40px;border-radius:10px;font-size:12px;color:var(--dim);padding:2px 4px}
+.seg button[aria-pressed=true]{background:var(--card2);color:var(--tx);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);font-size:12px;color:var(--dim)}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--tx);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.it{display:flex;align-items:center;border-bottom:1px solid var(--line);min-height:60px}
+.it .t{flex:1;text-align:left;padding:8px 0;min-width:0}
+.it b{display:block}.it.known .t{opacity:.55}
+.sws{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sws button{width:40px;height:40px;border-radius:20px;border:2px solid var(--line)}
+.sws button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+.pv{height:190px;border-radius:16px;margin-bottom:12px;padding:16px;display:flex;background:radial-gradient(120% 90% at 80% 10%,#b98f6e,transparent 60%),radial-gradient(100% 120% at 10% 100%,#3f5a52,transparent 65%),#6b6257;overflow:hidden;position:sticky;top:8px;z-index:2;border:1px solid var(--line)}
+.pv>div{flex:1;border-radius:20px;padding:8px 12px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+dialog{width:min(560px,calc(100vw - 24px));max-height:88vh;margin:auto;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:20px;padding:20px;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{font-size:18px;margin-bottom:12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;z-index:50;width:max-content;max-width:calc(100vw - 32px);background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--dim);border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#toast.ok{border-left-color:var(--ok)}#toast.err{border-left-color:var(--bad)}
+#toast button{color:var(--acc);font-weight:700;min-height:36px}
+#fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:96px;width:56px;height:56px;border-radius:28px;background:var(--acc);color:var(--onacc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:4}
+</style>
+</head>
+<body>
+<header><h1>Word28</h1><a href="https://dvaosem.com" target="_blank" rel="noopener">by dvaosem</a></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" hidden>
+<script>
+'use strict';
+// ---------- strings ----------
+const T={
+sk:{word:'Slovo',list:'Slová',widget:'Widget',set:'Viac',next:'Ďalšie',prev:'Späť',speak:'Prečítať',fav:'Obľúbené',known:'Viem',changes:'Ďalšia zmena',before:'Predtým',
+search:'Hľadať',all:'Všetky',none:'Nič sa nenašlo',emptyList:'Zoznam je prázdny. Pridaj slovo alebo importuj zoznam.',add:'Pridať slovo',edit:'Upraviť slovo',en:'Anglicky',sk:'Slovensky',ex:'Vzorová veta',exSk:'Preklad vety',cat:'Kategória',save:'Uložiť',cancel:'Zrušiť',del:'Zmazať',deleted:'Slovo zmazané',undo:'Vrátiť späť',need:'Vyplň anglické slovo aj preklad',dup:'Toto slovo už v zozname je',saved:'Uložené',showNow:'Ukázať vo widgete',shown:'Slovo je vo widgete',
+addW:'Pridať widget na plochu',noPin:'Podrž prst na ploche, zvoľ Widgety a vyber Word28',noW:'Na ploche zatiaľ nie je žiadny widget.',rot:'Rotácia',every:'Meniť každých',order:'Poradie',shuffle:'Náhodne',inList:'Podľa zoznamu',quiet:'V noci nemeniť',from:'Od',to:'Do',which:'Ktoré slová',onlyFav:'Len obľúbené',skipKnown:'Vynechať slová, ktoré viem',inRot:'V rotácii',noPool:'Filtru nevyhovuje žiadne slovo, preto sa točia všetky.',
+content:'Obsah',showSk:'Preklad',showEx:'Vzorová veta',showExSk:'Preklad vety',hideSk:'Skúšať ma: preklad ukázať až po ťuknutí',tap:'Ťuknutie na widget',tapNext:'Ďalšie slovo',tapOpen:'Otvorí appku',look:'Vzhľad',size:'Veľkosť slova',exSize:'Veľkosť viet',align:'Zarovnanie',left:'Vľavo',center:'Stred',right:'Vpravo',valign:'Výška',top:'Hore',bottom:'Dole',font:'Písmo',bold:'Tučné slovo',shadow:'Tieň pod textom',color:'Farba textu',bgAlpha:'Pozadie',transparent:'priehľadné',bgColor:'Farba pozadia',fits:'Čo sa do widgetu nezmestí, vynechá sa. Widget sa dá na ploche zväčšiť.',
+io:'Import a export',imp:'Importovať súbor',paste:'Vložiť text',expCsv:'Export pre Excel (CSV)',expJson:'Záloha všetkého (JSON)',share:'Zdieľať zoznam',impHint:'CSV, TXT alebo záloha JSON. Stĺpce: anglicky; slovensky; veta; preklad vety; kategória. Stačia prvé dva.',pasteHint:'Každé slovo na nový riadok, napríklad:\nby the way - mimochodom\neventually; nakoniec; Eventually, we won.; Nakoniec sme vyhrali.',goOn:'Pokračovať',found:'Nájdených',fresh:'nových',same:'už v zozname',impAdd:'Pridať nové',impUpd:'Pridať nové a prepísať rovnaké',impRep:'Nahradiť celý zoznam',impBad:'V súbore som nenašiel žiadne slová',impDone:'Import hotový',restoreSet:'Obnoviť aj nastavenia',downloaded:'Uložené v Stiahnutých súboroch',fail:'Nepodarilo sa',
+online:'Slová z dvaosem.com',autoSync:'Dopĺňať nové automaticky',sync:'Doplniť teraz',syncNew:'Pribudlo slov',syncNone:'Máš všetky slová',syncFail:'Zoznam sa nepodarilo načítať, skontroluj internet',app:'Aplikácia',lang:'Jazyk',theme:'Vzhľad appky',dark:'Tmavý',light:'Svetlý',version:'Verzia',check:'Skontrolovať aktualizáciu',upNew:'Je dostupná nová verzia',upNow:'Aktualizovať',upOk:'Máš najnovšiu verziu',upFail:'Verziu sa nepodarilo overiť',upPerm:'Povoľ inštaláciu z tejto appky a skús znova',upDl:'Sťahujem',reset:'Obnoviť pôvodné slová',resetAsk:'Obnoviť pôvodný zoznam? Vlastné slová, obľúbené a naučené sa zmažú.',repAsk:'Nahradiť celý zoznam? Terajšie slová sa zmažú.',noVoice:'V telefóne nie je anglický hlas',web:'Vo webovej verzii sa slová ukladajú len v tomto prehliadači. Do telefónu ich prenesieš zálohou.',other:'Iné',min:'min',h:'hod',day:'deň'},
+en:{word:'Word',list:'Words',widget:'Widget',set:'More',next:'Next',prev:'Back',speak:'Read aloud',fav:'Favourite',known:'I know it',changes:'Next change',before:'Earlier',
+search:'Search',all:'All',none:'Nothing found',emptyList:'The list is empty. Add a word or import a list.',add:'Add a word',edit:'Edit word',en:'English',sk:'Slovak',ex:'Example sentence',exSk:'Sentence translation',cat:'Category',save:'Save',cancel:'Cancel',del:'Delete',deleted:'Word deleted',undo:'Undo',need:'Fill in the English word and its translation',dup:'This word is already in the list',saved:'Saved',showNow:'Show in the widget',shown:'The word is in the widget',
+addW:'Add widget to Home screen',noPin:'Touch and hold the Home screen, choose Widgets and pick Word28',noW:'There is no widget on the Home screen yet.',rot:'Rotation',every:'Change every',order:'Order',shuffle:'Shuffle',inList:'As in the list',quiet:'No changes at night',from:'From',to:'To',which:'Which words',onlyFav:'Favourites only',skipKnown:'Skip words I know',inRot:'In rotation',noPool:'No word matches the filter, so all of them rotate.',
+content:'Content',showSk:'Translation',showEx:'Example sentence',showExSk:'Sentence translation',hideSk:'Quiz me: show the translation after a tap',tap:'Tap on the widget',tapNext:'Next word',tapOpen:'Opens the app',look:'Look',size:'Word size',exSize:'Sentence size',align:'Alignment',left:'Left',center:'Centre',right:'Right',valign:'Position',top:'Top',bottom:'Bottom',font:'Font',bold:'Bold word',shadow:'Text shadow',color:'Text colour',bgAlpha:'Background',transparent:'transparent',bgColor:'Background colour',fits:'What does not fit is left out. You can resize the widget on the Home screen.',
+io:'Import and export',imp:'Import a file',paste:'Paste text',expCsv:'Export for Excel (CSV)',expJson:'Full backup (JSON)',share:'Share the list',impHint:'CSV, TXT or a JSON backup. Columns: English; Slovak; sentence; its translation; category. The first two are enough.',pasteHint:'One word per line, for example:\nby the way - mimochodom\neventually; nakoniec; Eventually, we won.; Nakoniec sme vyhrali.',goOn:'Continue',found:'Found',fresh:'new',same:'already in the list',impAdd:'Add the new ones',impUpd:'Add new and overwrite the same',impRep:'Replace the whole list',impBad:'No words found in the file',impDone:'Import finished',restoreSet:'Restore settings too',downloaded:'Saved in Downloads',fail:'It did not work',
+online:'Words from dvaosem.com',autoSync:'Add new ones automatically',sync:'Add now',syncNew:'Words added',syncNone:'You have all the words',syncFail:'Could not load the list, check your internet',app:'App',lang:'Language',theme:'App theme',dark:'Dark',light:'Light',version:'Version',check:'Check for an update',upNew:'A new version is available',upNow:'Update',upOk:'You have the latest version',upFail:'Could not check the version',upPerm:'Allow installs from this app and try again',upDl:'Downloading',reset:'Restore the original words',resetAsk:'Restore the original list? Your own words, favourites and learned marks will be deleted.',repAsk:'Replace the whole list? The current words will be deleted.',noVoice:'There is no English voice in the phone',web:'The web version keeps words only in this browser. Move them to the phone with a backup.',other:'Other',min:'min',h:'h',day:'day'}};
+const ICON={word:'<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',widget:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 9h8M7 13h10M7 17h5"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',vol:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',next:'<path d="M5 12h14M13 6l6 6-6 6"/>',prev:'<path d="M19 12H5M11 6l-6 6 6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',up:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',down:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',share:'<circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.300 10.800l7.400-4.400M8.300 13.200l7.400 4.400"/>',paste:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
+const ico=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s), key=s=>String(s).trim().toLowerCase();
+const DEF={interval:60,order:'shuffle',quiet:false,qFrom:'22:00',qTo:'06:00',onlyFav:false,skipKnown:true,catsOff:[],showSk:true,showEx:true,showExSk:true,hideSk:false,tap:'next',align:'left',valign:'center',font:'sans',bold:true,size:28,exSize:15,color:'#FFFFFF',shadow:true,bgColor:'#1C1B19',bgAlpha:0,autoSync:true,lang:'sk',theme:'dark'};
+
+// ---------- backend: the Android bridge, or localStorage in a browser ----------
+const app=window.Word28;
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('word28.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('word28.'+k,JSON.stringify(v))}catch(e){}}};
+const web={
+  async getData(){const d=ls.get('data');if(d)return d;const r=await fetch('words.json');return {v:1,words:(await r.json()).words.map(w=>({...w,id:'b'+key(w.en)})),removed:[]}},
+  state(){const st=ls.get('state',{hist:[]}),slot=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/(S.interval*6e4));if(!byId(st.cur)||st.slot!==slot){st.slot=slot;this.go(st)}return {id:st.cur,hist:st.hist,nextAt:(slot+1)*S.interval*6e4+new Date().getTimezoneOffset()*6e4}},
+  go(st){const p=pool().filter(w=>w.id!==st.cur),l=p.length?p:D.words;if(!l.length){st.cur='';return ls.set('state',st)}let w=l[Math.floor(Math.random()*l.length)];if(S.order==='list'){const at=D.words.findIndex(x=>x.id===st.cur),ids=new Set(l.map(x=>x.id));for(let i=1;i<=D.words.length;i++){const x=D.words[(at+i+D.words.length)%D.words.length];if(ids.has(x.id)){w=x;break}}}this.to(st,w.id)},
+  to(st,id){if(st.cur&&st.cur!==id)st.hist=[...(st.hist||[]),st.cur].slice(-30);st.cur=id;ls.set('state',st)},
+  next(){this.go(ls.get('state',{hist:[]}))},prev(){const st=ls.get('state',{hist:[]});let id;while((id=st.hist.pop()))if(byId(id)){st.cur=id;break}ls.set('state',st)},show(id){this.to(ls.get('state',{hist:[]}),id)}};
+let D={words:[],removed:[]},S={...DEF},tab=ls.get('tab','word'),q='',flt='all',lastDel=null,update=null;
+const t=k=>T[S.lang]?.[k]??T.sk[k]??k;
+const byId=id=>D.words.find(w=>w.id===id);
+const cats=()=>[...new Set(D.words.map(w=>w.cat||''))];
+const catName=c=>c||t('other');
+const matches=()=>D.words.filter(w=>!S.catsOff.includes(w.cat||'')&&(!S.onlyFav||w.fav)&&(!S.skipKnown||!w.known));
+const pool=()=>{const p=matches();return p.length?p:D.words};
+const saveD=()=>{if(app){if(!app.saveData(JSON.stringify(D)))toast(t('fail'),'err')}else ls.set('data',D)};
+const saveS=()=>{app?app.saveSettings(JSON.stringify(S)):ls.set('settings',S)};
+const state=()=>app?JSON.parse(app.getState()):web.state();
+const newId=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function toast(msg,kind='',act){const e=$('#toast');e.className=kind;e.textContent='';e.append(Object.assign(document.createElement('span'),{textContent:msg}));if(act){const b=Object.assign(document.createElement('button'),{textContent:act[0]});b.onclick=()=>{e.style.display='none';act[1]()};e.append(b)}e.style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',act?6000:2800)}
+function speak(text){if(app){if(!app.speak(text))toast(t('noVoice'),'err');return}if(!window.speechSynthesis)return toast(t('noVoice'),'err');const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';speechSynthesis.cancel();speechSynthesis.speak(u)}
+function theme(){document.documentElement.dataset.theme=S.theme;document.documentElement.lang=S.lang;app?.setBars?.(S.theme==='light'?'#F2EFEA':'#1C1B19',S.theme==='light')}
+
+// ---------- views ----------
+const V={
+word(){const st=state(),w=byId(st.id);if(!w)return `<div class="card">${t('emptyList')}</div>`;
+  const hist=[...new Set([...st.hist].reverse())].filter(i=>i!==w.id).map(byId).filter(Boolean).slice(0,6);
+  return `${update?`<div class="card row" style="justify-content:space-between"><span>${t('upNew')}</span><button class="btn pri" data-a="upd">${t('upNow')}</button></div>`:''}<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="dim sm">${esc(catName(w.cat))}</span><span class="row" style="flex-wrap:nowrap;gap:0">
+  <button class="ic" data-a="speak" aria-label="${t('speak')}">${ico('vol')}</button><button class="ic ${w.fav?'on':''}" data-a="fav" data-id="${esc(w.id)}" aria-pressed="${!!w.fav}" aria-label="${t('fav')}">${ico('star')}</button></span></div>
+  <div class="word">${esc(w.en)}</div><div style="font-size:18px" class="dim">${esc(w.sk)}</div>
+  ${w.ex?`<div class="ex"><div>${esc(w.ex)}</div><div class="dim">${esc(w.exSk)}</div></div>`:'<div style="height:16px"></div>'}
+  <div class="row"><button class="btn" data-a="prev" aria-label="${t('prev')}" ${st.hist.length?'':'disabled style="opacity:.4"'}>${ico('prev')}</button><button class="btn" data-a="known" data-id="${esc(w.id)}" aria-pressed="${!!w.known}">${ico('check')}${t('known')}</button><button class="btn pri" style="flex:1" data-a="next">${t('next')}${ico('next')}</button></div>
+  <p class="dim sm" style="margin-top:12px">${t('changes')}: ${new Date(st.nextAt).toLocaleTimeString(S.lang,{hour:'2-digit',minute:'2-digit'})}</p></div>
+  ${hist.length?`<div class="card"><h2>${t('before')}</h2>${hist.map(item).join('')}</div>`:''}`},
+list(){const cs=cats();if(!['all','fav','known'].includes(flt)&&!cs.includes(flt.slice(2)))flt='all';
+  const chip=(v,l)=>`<button class="chip" data-a="flt" data-v="${esc(v)}" aria-pressed="${flt===v}">${esc(l)}</button>`;
+  return `<input type="search" id="q" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(q)}" style="margin-bottom:12px"><div class="chips">${chip('all',t('all'))}${chip('fav',t('fav'))}${chip('known',t('known'))}${cs.map(c=>chip('c:'+c,catName(c))).join('')}</div><div class="card" id="items"></div><button id="fab" data-a="add" aria-label="${t('add')}">${ico('plus')}</button>`},
+widget(){const m=matches().length,seg=(k,o)=>`<div class="seg" role="group">${o.map(([v,l])=>`<button data-a="seg" data-k="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${l}</button>`).join('')}</div>`,sw=(k,l)=>`<label class="sw"><span>${l}</span><input type="checkbox" data-k="${k}" ${S[k]?'checked':''}></label>`,rng=(k,l,a,b,s,u)=>`<label class="field"><span>${l}: <b id="v-${k}">${u}</b></span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"></label>`,lab=l=>`<div class="dim sm" style="margin-bottom:4px">${l}</div>`;
+  const col=(k,l,cs)=>lab(l)+`<div class="sws">${cs.map(c=>`<button data-a="col" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${S[k].toUpperCase()===c}"></button>`).join('')}</div><label class="field"><input type="text" data-hex="${k}" value="${esc(S[k])}" maxlength="7" aria-label="${l}" style="width:120px"></label>`;
+  return `<div class="pv"><div id="pv"></div></div>
+  ${app?`<div class="card">${app.widgetCount()?'':`<p class="dim" style="margin-bottom:12px">${t('noW')}</p>`}<button class="btn ${app.widgetCount()?'':'pri'}" data-a="pin" style="width:100%">${ico('widget')}${t('addW')}</button></div>`:''}
+  <div class="card"><h2>${t('rot')}</h2>${lab(t('every'))}<label class="field"><select data-k="interval" aria-label="${t('every')}">${[[15,'15 '+t('min')],[30,'30 '+t('min')],[60,'1 '+t('h')],[120,'2 '+t('h')],[180,'3 '+t('h')],[360,'6 '+t('h')],[720,'12 '+t('h')],[1440,'1 '+t('day')]].map(([v,l])=>`<option value="${v}" ${+S.interval===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  ${lab(t('order'))}${seg('order',[['shuffle',t('shuffle')],['list',t('inList')]])}${sw('quiet',t('quiet'))}${S.quiet?`<div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1"><span>${t('from')}</span><input type="time" data-k="qFrom" value="${esc(S.qFrom)}"></label><label class="field" style="flex:1"><span>${t('to')}</span><input type="time" data-k="qTo" value="${esc(S.qTo)}"></label></div>`:''}</div>
+  <div class="card"><h2>${t('which')}</h2><p class="dim sm" style="margin-bottom:8px">${m?`${t('inRot')}: ${m} / ${D.words.length}`:t('noPool')}</p>${sw('onlyFav',t('onlyFav'))}${sw('skipKnown',t('skipKnown'))}<div class="chips" style="margin:8px 0 0">${cats().map(c=>`<button class="chip" data-a="cat" data-v="${esc(c)}" aria-pressed="${!S.catsOff.includes(c)}">${esc(catName(c))}</button>`).join('')}</div></div>
+  <div class="card"><h2>${t('content')}</h2>${sw('showSk',t('showSk'))}${sw('showEx',t('showEx'))}${sw('showExSk',t('showExSk'))}${sw('hideSk',t('hideSk'))}<div style="height:8px"></div>${lab(t('tap'))}${seg('tap',[['next',t('tapNext')],['open',t('tapOpen')]])}</div>
+  <div class="card"><h2>${t('look')}</h2>${rng('bgAlpha',t('bgAlpha'),0,100,5,S.bgAlpha?S.bgAlpha+' %':t('transparent'))}${S.bgAlpha?col('bgColor',t('bgColor'),['#1C1B19','#3A3833','#6D675D','#F2EFEA','#9A4F30','#2F4A44']):''}${col('color',t('color'),['#FFFFFF','#ECE9E2','#1C1B19','#E8B79E','#D08B6C','#C9D6B8'])}${sw('shadow',t('shadow'))}${sw('bold',t('bold'))}${rng('size',t('size'),16,48,1,S.size)}${rng('exSize',t('exSize'),11,24,1,S.exSize)}
+  ${lab(t('font'))}<label class="field"><select data-k="font" aria-label="${t('font')}">${[['sans','Sans'],['light','Light'],['condensed','Condensed'],['serif','Serif'],['mono','Mono']].map(([v,l])=>`<option value="${v}" ${S.font===v?'selected':''}>${l}</option>`).join('')}</select></label>${lab(t('align'))}${seg('align',[['left',t('left')],['center',t('center')],['right',t('right')]])}${lab(t('valign'))}${seg('valign',[['top',t('top')],['center',t('center')],['bottom',t('bottom')]])}<p class="dim sm">${t('fits')}</p></div>`},
+set(){const b=(a,i,l,c='')=>`<button class="btn ${c}" data-a="${a}" style="width:100%;margin-bottom:8px">${i?ico(i):''}${l}</button>`,seg=(k,o)=>`<div class="seg" role="group">${o.map(([v,l])=>`<button data-a="seg" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}</button>`).join('')}</div>`;
+  return `<div class="card"><h2>${t('io')}</h2><p class="dim sm" style="margin-bottom:12px">${t('impHint')}</p>${b('imp','down',t('imp'))}${b('paste','paste',t('paste'))}${b('csv','up',t('expCsv'))}${b('json','up',t('expJson'))}${app?b('share','share',t('share')):''}</div>
+  <div class="card"><h2>${t('online')}</h2><label class="sw"><span>${t('autoSync')}</span><input type="checkbox" data-k="autoSync" ${S.autoSync?'checked':''}></label>${b('sync','sync',t('sync'))}</div>
+  <div class="card"><h2>${t('app')}</h2><div class="dim sm">${t('lang')}</div>${seg('lang',[['sk','Slovenčina'],['en','English']])}<div class="dim sm">${t('theme')}</div>${seg('theme',[['dark',t('dark')],['light',t('light')]])}
+  ${app?`<p class="dim" style="margin-bottom:8px">${t('version')} ${app.getAppBuild()}</p>${update?b('upd','down',t('upNow'),'pri'):b('chk','sync',t('check'))}`:`<p class="dim sm" style="margin-bottom:12px">${t('web')}</p>`}${b('reset','trash',t('reset'),'bad')}</div>`}};
+function item(w){return `<div class="it ${w.known?'known':''}"><button class="t" data-a="edit" data-id="${esc(w.id)}"><b>${esc(w.en)}</b><span class="dim">${esc(w.sk)}</span></button><button class="ic chk ${w.known?'on':''}" data-a="known" data-id="${esc(w.id)}" aria-pressed="${!!w.known}" aria-label="${t('known')}: ${esc(w.en)}">${ico('check')}</button><button class="ic ${w.fav?'on':''}" data-a="fav" data-id="${esc(w.id)}" aria-pressed="${!!w.fav}" aria-label="${t('fav')}: ${esc(w.en)}">${ico('star')}</button></div>`}
+function items(){const e=$('#items');if(!e)return;const s=key(q),l=D.words.filter(w=>(flt==='all'||(flt==='fav'?w.fav:flt==='known'?w.known:'c:'+(w.cat||'')===flt))&&(!s||key(w.en+' '+w.sk+' '+(w.ex||'')).includes(s)));
+  e.innerHTML=`<p class="dim sm">${l.length} / ${D.words.length}</p>`+(l.length?l.map(item).join(''):`<p style="padding:16px 0">${D.words.length?t('none'):t('emptyList')}</p>`)}
+function preview(){const e=$('#pv');if(!e)return;const w=byId(state().id)||{en:'by the way',sk:'mimochodom',ex:'By the way, who won?',exSk:'Mimochodom, kto vyhral?'},ff={sans:'Roboto,sans-serif',light:'Roboto,sans-serif',condensed:'"Roboto Condensed","Arial Narrow",sans-serif',serif:'"Noto Serif",serif',mono:'"Droid Sans Mono",monospace'}[S.font],hid=S.hideSk,wt=S.font==='light'?300:400;
+  const rgb=S.bgColor.match(/\w\w/g)?.map(x=>parseInt(x,16))||[0,0,0];
+  e.style.cssText=`background:rgba(${rgb},${S.bgAlpha/100});color:${/^#[\da-f]{6}$/i.test(S.color)?S.color:'#fff'};font-family:${ff};font-weight:${wt};text-align:${S.align};justify-content:${{top:'flex-start',center:'center',bottom:'flex-end'}[S.valign]};line-height:1.2;${S.shadow?'text-shadow:0 1.500px 4px rgba(0,0,0,.7)':''}`;
+  const p=(x,z,o,b)=>`<div style="font-size:${z}px;opacity:${o};margin-top:4px;${b?'font-weight:700':''}">${esc(x)}</div>`;
+  e.innerHTML=p(w.en,S.size,1,S.bold)+(S.showSk?p(hid?'• • •':w.sk,S.exSize*1.15,.85):'')+(S.showEx&&w.ex?p(w.ex,S.exSize,1):'')+(S.showEx&&S.showExSk&&w.exSk?p(hid?'• • •':w.exSk,S.exSize,.85):'')}
+function render(keep){const y=scrollY;theme();$('#nav').innerHTML=['word','list','widget','set'].map(k=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${ico(k)}${t(k)}</button>`).join('');$('#main').innerHTML=V[tab]();items();preview();scrollTo(0,keep?y:0)}
+
+// ---------- edit ----------
+function editor(w){const d=$('#dlg'),n=!w;w=w||{};const f=(k,l,ta)=>`<label class="field"><span>${l}</span><input type="text" name="${k}" value="${esc(w[k])}" ${k==='cat'?'list="cats"':''} autocomplete="off" ${ta||''}></label>`;
+  d.innerHTML=`<form method="dialog"><h2>${t(n?'add':'edit')}</h2>${f('en',t('en'),'lang="en" autocapitalize="none"')}${f('sk',t('sk'),'autocapitalize="none"')}${f('ex',t('ex'),'lang="en"')}${f('exSk',t('exSk'))}${f('cat',t('cat'))}<datalist id="cats">${cats().filter(Boolean).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <div class="row"><button class="btn pri" type="submit" style="flex:1">${t('save')}</button><button class="btn" type="button" data-a="close">${t('cancel')}</button></div>${n?'':`<div class="row" style="margin-top:8px"><button class="btn" type="button" data-a="shownow" data-id="${esc(w.id)}" style="flex:1">${ico('widget')}${t('showNow')}</button><button class="btn bad" type="button" data-a="del" data-id="${esc(w.id)}" aria-label="${t('del')}">${ico('trash')}</button></div>`}</form>`;
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,x.trim()]));if(!v.en||!v.sk)return toast(t('need'),'err');if(D.words.some(x=>x!==w&&key(x.en)===key(v.en)))return toast(t('dup'),'err');
+    if(n)D.words.unshift({id:newId(),...v});else Object.assign(w,v);D.removed=D.removed.filter(x=>x!==key(v.en));saveD();d.close();toast(t('saved'),'ok');render(true)};
+  d.showModal()}
+function ask(text,yes,fn){const d=$('#dlg');d.innerHTML=`<p style="margin-bottom:16px">${esc(text)}</p><div class="row"><button class="btn bad" id="yes" style="flex:1">${esc(yes)}</button><button class="btn" data-a="close" style="flex:1">${t('cancel')}</button></div>`;$('#yes').onclick=()=>{d.close();fn()};if(!d.open)d.showModal()}
+
+// ---------- import / export ----------
+const COLS=['en','sk','ex','exSk','cat','fav','known'];
+function toCsv(){const q=x=>/[;"\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;return '\ufeff'+[COLS.join(';'),...D.words.map(w=>COLS.map(c=>q(c==='fav'||c==='known'?(w[c]?'1':''):String(w[c]??''))).join(';'))].join('\r\n')}
+function csvRows(s,sep){const rows=[];let r=[],f='',qd=false;for(let i=0;i<s.length;i++){const c=s[i];if(qd){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else qd=false}else f+=c}else if(c==='"'&&!f.trim()){qd=true;f=''}else if(c===sep){r.push(f);f=''}else if(c==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
+function parse(text){text=text.replace(/^\ufeff/,'').trim();let l=[],settings=null,removed=null;
+  if(/^[{[]/.test(text)){let j;try{j=JSON.parse(text)}catch(e){return {words:[]}}const a=Array.isArray(j)?j:j.words;settings=j.settings||null;removed=Array.isArray(j.removed)?j.removed.map(String):null;if(Array.isArray(a))l=a.map(w=>Array.isArray(w)?Object.fromEntries(COLS.map((c,i)=>[c,w[i]])):w)}
+  else{const head=text.split('\n',1)[0],n=c=>head.split(c).length-1,sep=text.includes('\t')?'\t':text.split('\n').some(x=>x.includes(';'))?';':/ [-–—=] /.test(text)?null:n(',')?',':null;
+    let rows=sep?csvRows(text,sep).map(r=>r.length>1||!/ [-–—=] /.test(r[0])?r:r[0].split(/ [-–—=] /)):text.split('\n').map(x=>x.split(/ [-–—=] /));let order=COLS;
+    const h=rows[0].map(key),known={en:['en','english','anglicky','angličtina','slovo','word'],sk:['sk','slovak','slovensky','slovenčina','preklad','translation'],ex:['ex','veta','vzorová veta','example','sentence'],exSk:['exsk','preklad vety'],cat:['cat','kategória','category'],fav:['fav','obľúbené'],known:['known','viem']};
+    const map=h.map(x=>COLS.find(c=>known[c].includes(x)));if(map.includes('en')&&map.includes('sk')){order=map;rows=rows.slice(1)}
+    l=rows.map(r=>Object.fromEntries(r.map((x,i)=>[order[i],x]).filter(([c])=>c)))}
+  const seen=new Set(),truthy=x=>x===true||['1','true','áno','ano','yes','x'].includes(key(x??'')),str=(x,m)=>typeof x==='string'||typeof x==='number'?String(x).trim().slice(0,m):'';
+  const words=l.filter(w=>w&&typeof w==='object').map(w=>{const o={en:str(w.en,120),sk:str(w.sk,200),ex:str(w.ex,400),exSk:str(w.exSk,400),cat:str(w.cat,60)};if(truthy(w.fav))o.fav=true;if(truthy(w.known))o.known=true;return o}).filter(w=>w.en&&w.sk&&!seen.has(key(w.en))&&seen.add(key(w.en)));
+  return {words,settings,removed}}
+function importText(text){const p=parse(text);if(!p.words.length)return toast(t('impBad'),'err');const have=new Map(D.words.map(w=>[key(w.en),w])),fresh=p.words.filter(w=>!have.has(key(w.en))),d=$('#dlg');
+  d.innerHTML=`<h2>${t('io')}</h2><p>${t('found')}: <b>${p.words.length}</b><br>${t('fresh')}: <b>${fresh.length}</b>, ${t('same')}: <b>${p.words.length-fresh.length}</b></p><p class="dim sm" style="margin:12px 0">${p.words.slice(0,4).map(w=>esc(w.en+' – '+w.sk)).join('<br>')}${p.words.length>4?'<br>…':''}</p>
+  ${p.settings?`<label class="sw"><span>${t('restoreSet')}</span><input type="checkbox" id="rs"></label>`:''}<button class="btn pri" data-m="add" style="width:100%;margin-bottom:8px">${t('impAdd')} (${fresh.length})</button><button class="btn" data-m="upd" style="width:100%;margin-bottom:8px">${t('impUpd')}</button><button class="btn bad" data-m="rep" style="width:100%;margin-bottom:8px">${t('impRep')}</button><button class="btn" data-a="close" style="width:100%">${t('cancel')}</button>`;
+  d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m,rs=$('#rs')?.checked,run=()=>{
+      if(m==='rep'){const keep=new Set(p.words.map(w=>key(w.en)));D.removed=[...new Set([...(p.removed||[]),...D.removed,...D.words.map(w=>key(w.en))])].filter(k=>!keep.has(k));D.words=p.words.map(w=>({id:newId(),...w}))}
+      else{if(m==='upd')p.words.forEach(w=>{const o=have.get(key(w.en));if(o)for(const k in w)if(w[k]!=='')o[k]=w[k]});D.words=[...fresh.map(w=>({id:newId(),...w})),...D.words];const add=new Set(fresh.map(w=>key(w.en)));D.removed=D.removed.filter(k=>!add.has(k))}
+      if(rs){for(const k in DEF)if(typeof p.settings[k]===typeof DEF[k])S[k]=p.settings[k];if(!Array.isArray(S.catsOff))S.catsOff=[];saveS()}
+      saveD();d.close();toast(t('impDone'),'ok');render()};
+    m==='rep'?ask(t('repAsk'),t('impRep'),run):run()});if(!d.open)d.showModal()}
+const b64=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(r)};
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
+function save(name,mime,text){if(app){const r=app.saveFile(name,mime,b64(text));if(r==='saved')toast(t('downloaded'),'ok');else if(r==='error')toast(t('fail'),'err');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function paste(){const d=$('#dlg');d.innerHTML=`<h2>${t('paste')}</h2><textarea id="pt" placeholder="${esc(t('pasteHint'))}" aria-label="${t('paste')}" style="min-height:200px"></textarea><div class="row" style="margin-top:12px"><button class="btn pri" id="go" style="flex:1">${t('goOn')}</button><button class="btn" data-a="close">${t('cancel')}</button></div>`;$('#go').onclick=()=>importText($('#pt').value);d.showModal()}
+
+// ---------- words from dvaosem.com ----------
+function merge(text,manual){let l;try{l=parse(text).words}catch(e){l=[]}if(!l.length)return manual&&toast(t('syncFail'),'err');const have=new Set([...D.words.map(w=>key(w.en)),...D.removed]),f=l.filter(w=>!have.has(key(w.en)));if(f.length){D.words=[...f.map(w=>({id:'b'+key(w.en),...w})),...D.words];saveD();toast(t('syncNew')+': '+f.length,'ok');if(!$('#dlg').open)render(true)}else if(manual)toast(t('syncNone'),'ok')}
+window.w28OnFeed=(text,manual)=>{if(text==null){if(manual)toast(t('syncFail'),'err');return}ls.set('sync',Date.now());merge(text,manual)};
+function sync(manual){if(app)return app.fetchFeed(manual);fetch('words.json?t='+Date.now()).then(r=>r.ok?r.text():null).catch(()=>null).then(x=>w28OnFeed(x,manual))}
+
+// ---------- updates and lifecycle ----------
+window.w28OnUpdate=u=>{if(u.error)return u.manual&&toast(t('upFail'),'err');update=u.latest>u.current?u:null;if(!update&&u.manual)toast(t('upOk'),'ok');if((tab==='set'||tab==='word')&&!$('#dlg').open)render(true)};
+window.w28OnUpdateProgress=p=>toast(p===-1?t('upFail'):p===-2?t('upPerm'):p>100?t('upNow'):t('upDl')+' '+p+' %',p<0?'err':'');
+window.w28Back=()=>{if($('#dlg').open){$('#dlg').close();return true}if(tab!=='word'){tab='word';render();return true}return false};
+window.w28OnResume=()=>{if(ready&&!$('#dlg').open&&tab==='word')render(true)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!app)w28OnResume()});
+
+const A={
+tab(b){tab=b.dataset.v;ls.set('tab',tab);render()},next(){app?app.next():web.next();render(true)},prev(){app?app.prev():web.prev();render(true)},
+speak(){const w=byId(state().id);speak(w.ex?w.en+'. '+w.ex:w.en)},
+fav(b){const w=byId(b.dataset.id);w.fav=!w.fav;saveD();render(true)},known(b){const w=byId(b.dataset.id);w.known=!w.known;saveD();render(true)},
+flt(b){flt=b.dataset.v;render(true)},add(){editor()},edit(b){editor(byId(b.dataset.id))},close(){$('#dlg').close()},
+del(b){const i=D.words.findIndex(w=>w.id===b.dataset.id),w=D.words[i];D.words.splice(i,1);D.removed.push(key(w.en));saveD();$('#dlg').close();render(true);toast(t('deleted'),'',[t('undo'),()=>{D.words.splice(i,0,w);D.removed=D.removed.filter(x=>x!==key(w.en));saveD();render(true)}])},
+shownow(b){app?app.show(b.dataset.id):web.show(b.dataset.id);$('#dlg').close();toast(t('shown'),'ok');render(true)},
+pin(){if(!app.pinWidget())toast(t('noPin'))},
+seg(b){S[b.dataset.k]=b.dataset.v;saveS();render(true)},col(b){S[b.dataset.k]=b.dataset.v;saveS();render(true)},
+cat(b){const c=b.dataset.v;S.catsOff=S.catsOff.includes(c)?S.catsOff.filter(x=>x!==c):[...S.catsOff,c];saveS();render(true)},
+imp(){$('#file').value='';$('#file').click()},paste,csv(){save(`word28-${stamp()}.csv`,'text/csv',toCsv())},
+json(){save(`word28-zaloha-${stamp()}.json`,'application/json',JSON.stringify({app:'word28',v:1,words:D.words.map(({id,...w})=>w),removed:D.removed,settings:S},null,1))},
+share(){app.shareFile(`word28-${stamp()}.csv`,'text/csv',b64(toCsv()))},sync(){sync(true)},chk(){app.checkUpdate(true)},upd(){app.installUpdate()},
+reset(){ask(t('resetAsk'),t('reset'),async()=>{const j=await (await fetch('words.json')).json();D={v:1,words:j.words.map(w=>({...w,id:'b'+key(w.en)})),removed:[]};saveD();toast(t('saved'),'ok');render()})}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b)});
+document.addEventListener('input',e=>{const x=e.target;if(x.id==='q'){q=x.value;return items()}
+  if(x.type==='range'){S[x.dataset.k]=+x.value;$('#v-'+x.dataset.k).textContent=x.dataset.k==='bgAlpha'?(+x.value?x.value+' %':t('transparent')):x.value;preview()}
+  if(x.dataset.hex&&/^#[\da-f]{6}$/i.test(x.value)){S[x.dataset.hex]=x.value.toUpperCase();saveS();preview()}});
+document.addEventListener('change',async e=>{const x=e.target,k=x.dataset.k;if(x.id==='file'){const f=x.files[0];if(f)importText(await f.text());return}
+  if(!k)return;if(x.type==='time'&&!x.value)return;S[k]=x.type==='checkbox'?x.checked:x.type==='range'||k==='interval'?+x.value:x.value;saveS();render(true)});
+
+let ready=false;
+(async()=>{
+  try{S={...DEF,...(app?JSON.parse(app.getSettings()):ls.get('settings',{}))};D=app?JSON.parse(app.getData()):await web.getData();D.removed=D.removed||[]}catch(e){console.error(e);$('#main').innerHTML=`<div class="card">${t('syncFail')}</div>`;return}
+  ready=true;render();
+  if(S.autoSync&&Date.now()-ls.get('sync',0)>12*36e5)sync(false);
+  if(app&&Date.now()-ls.get('upd',0)>12*36e5){ls.set('upd',Date.now());app.checkUpdate(false)}
+})();
+</script>
+</body>
+</html>

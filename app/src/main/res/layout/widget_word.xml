@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_word and widget_word_shadow differ only in the text shadow, which RemoteViews cannot switch -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/bg"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_bg"
+        android:importantForAccessibility="no" android:visibility="gone"/>
+
+    <LinearLayout android:id="@+id/content"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_vertical"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+
+        <TextView android:id="@+id/word"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="0dp" android:maxLines="2" android:ellipsize="end"
+            android:includeFontPadding="false" android:textColor="#FFFFFF"/>
+
+        <TextView android:id="@+id/sk"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:maxLines="2" android:ellipsize="end"
+            android:includeFontPadding="false" android:textColor="#FFFFFF"/>
+
+        <TextView android:id="@+id/ex"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:maxLines="4" android:ellipsize="end"
+            android:includeFontPadding="false" android:textColor="#FFFFFF"/>
+
+        <TextView android:id="@+id/exSk"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:maxLines="4" android:ellipsize="end"
+            android:includeFontPadding="false" android:textColor="#FFFFFF"/>
+
+    </LinearLayout>
+</FrameLayout>
