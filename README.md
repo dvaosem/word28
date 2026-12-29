@@ -5,7 +5,7 @@ Anglické slovíčka na ploche Androidu: slovo alebo fráza, slovenský preklad 
 **Stiahnuť:** https://github.com/dvaosem/word28/releases/latest/download/word28.apk (Android 8+, pri prvej inštalácii povoľ neznáme aplikácie; ďalšie verzie si appka ponúkne sama)
 
 ## Čo vie
-- Widget: priehľadné alebo farebné pozadie, farba, písmo, veľkosť, zarovnanie, tieň, skúšanie (preklad až po ťuknutí)
+- Widget: priehľadné alebo farebné pozadie, farba, písmo, veľkosť, zarovnanie, tieň, reproduktor na prečítanie, skúšanie (preklad až po ťuknutí)
 - Rotácia: 15 minút až 1 deň, náhodne bez opakovania alebo podľa zoznamu, nočný pokoj, kategórie, obľúbené, vynechanie naučených
 - Zoznam: pridať, upraviť, zmazať, hľadať, prečítať nahlas
 - Import CSV, TXT, JSON alebo vloženého textu; export CSV (Excel) a úplná záloha JSON

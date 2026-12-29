@@ -43,7 +43,7 @@ object Store {
     // ---------- settings ----------
 
     val DEFAULTS: JSONObject get() = JSONObject("""{"interval":60,"order":"shuffle","quiet":false,"qFrom":"22:00","qTo":"06:00",
-        "onlyFav":false,"skipKnown":true,"catsOff":[],"showSk":true,"showEx":true,"showExSk":true,"hideSk":false,"tap":"next",
+        "onlyFav":false,"skipKnown":true,"catsOff":[],"showSk":true,"showEx":true,"showExSk":true,"hideSk":false,"showSpeak":true,"tap":"next",
         "align":"left","valign":"center","font":"sans","bold":true,"size":28,"exSize":15,"color":"#FFFFFF","shadow":true,
         "bgColor":"#1C1B19","bgAlpha":0,"autoSync":true,"lang":"sk","theme":"dark"}""")
 

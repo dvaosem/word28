@@ -72,7 +72,10 @@ class WordWidget : AppWidgetProvider() {
 
         fun views(c: Context, s: JSONObject, w: JSONObject?, options: Bundle?): RemoteViews {
             val rv = RemoteViews(c.packageName, if (s.optBoolean("shadow")) R.layout.widget_word_shadow else R.layout.widget_word)
-            val width = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0).let { if (it > 0) it else 250 } - 24
+            val full = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0).let { if (it > 0) it else 250 }
+            // the speaker takes 48 dp beside the text; a narrow widget has it under the text instead
+            val wantsSpeaker = w != null && s.optBoolean("showSpeak"); val speaker = wantsSpeaker && full >= 230
+            val width = full - 24 - (if (speaker) 48 else 0)
             val height = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0).let { if (it > 0) it else 110 } - 16
             val scale = c.resources.configuration.fontScale
 
@@ -82,7 +85,9 @@ class WordWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.bg, if (alpha == 0) View.GONE else View.VISIBLE)
             rv.setInt(R.id.bg, "setColorFilter", color(s.optString("bgColor"), Color.BLACK))
             rv.setInt(R.id.bg, "setImageAlpha", alpha)
-            rv.setInt(R.id.content, "setGravity", when (s.optString("valign")) { "top" -> Gravity.TOP; "bottom" -> Gravity.BOTTOM; else -> Gravity.CENTER_VERTICAL })
+            val vertical = when (s.optString("valign")) { "top" -> Gravity.TOP; "bottom" -> Gravity.BOTTOM; else -> Gravity.CENTER_VERTICAL }
+            rv.setInt(R.id.content, "setGravity", vertical or when (s.optString("align")) { "center" -> Gravity.CENTER_HORIZONTAL; "right" -> Gravity.END; else -> Gravity.START })
+            rv.setInt(R.id.row, "setGravity", vertical)
 
             val open = PendingIntent.getActivity(c, 3, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS)
             val hide = s.optBoolean("hideSk") && !Store.revealed(c)
@@ -96,7 +101,7 @@ class WordWidget : AppWidgetProvider() {
             while (size > 14 && (en.split(" ").maxOf { it.length } * CH * size * scale > width || lines(en, size * scale, width) > 2)) size -= 1
             val skSize = sub * 1.15f
             // In a low widget the word gives way to its translation.
-            fun high(t: String, sz: Float) = lines(t, sz * scale, width) * sz * scale * LINE
+            fun high(t: String, sz: Float) = lines(t, sz * scale, width, if (t === en) CH else CH_TEXT) * sz * scale * LINE
             if (s.optBoolean("showSk") && sk.isNotEmpty()) {
                 var low = size
                 while (low > 16 && high(en, low) + high(sk, skSize) + 4 > height) low -= 1
@@ -105,6 +110,8 @@ class WordWidget : AppWidgetProvider() {
 
             // What does not fit the height is left out whole: first the translated sentence, then the sentence, then the translation.
             var left = height - high(en, size)
+            val speakLow = wantsSpeaker && !speaker && left >= SPEAK_LOW + high(sk, skSize) + 4
+            if (speakLow) left -= SPEAK_LOW
             fun room(on: Boolean, t: String, sz: Float): Boolean {
                 if (!on || t.isEmpty()) return false
                 val need = high(t, sz) + 4
@@ -125,16 +132,28 @@ class WordWidget : AppWidgetProvider() {
             put(R.id.sk, if (hide) "• • •" else sk, skSize, soft, false, showSk)
             put(R.id.ex, ex, sub, color, false, showEx)
             put(R.id.exSk, if (hide) "• • •" else exSk, sub, soft, false, showExSk)
+
+            // The text travels in the intent: what is read is always what is shown.
+            val aloud = listOf(en, if (s.optBoolean("showEx")) ex else "").filter { it.isNotEmpty() }.joinToString(". ")
+            val speak = PendingIntent.getActivity(c, 4, Intent(c, SpeakActivity::class.java).putExtra(SpeakActivity.TEXT, aloud)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), FLAGS)
+            for ((id, on) in listOf(R.id.speak to speaker, R.id.speakLow to speakLow)) {
+                rv.setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
+                rv.setInt(id, "setColorFilter", soft)
+                rv.setOnClickPendingIntent(id, speak)
+            }
             return rv
         }
 
-        private const val CH = 0.6f       // average width of a letter, in type sizes
+        private const val CH = 0.6f       // average width of a letter, in type sizes: the bold word
+        private const val CH_TEXT = 0.55f // and the text under it
         private const val LINE = 1.22f
+        private const val SPEAK_LOW = 40
 
-        fun lines(t: String, size: Float, width: Int): Int {
+        fun lines(t: String, size: Float, width: Int, ch: Float = CH): Int {
             var n = 1; var x = 0f; val space = 0.28f * size
             for (word in t.split(" ")) {
-                val l = word.length * CH * size
+                val l = word.length * ch * size
                 if (x > 0 && x + space + l > width) { n++; x = l } else x += (if (x > 0) space else 0f) + l
                 if (l > width) n += ceil(l / width).toInt() - 1
             }

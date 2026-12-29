@@ -88,7 +88,9 @@ class WidgetTest {
             set(); val v = drawQuiet(w, h, word)
             val content = v.findViewById<View>(R.id.content) as android.view.ViewGroup
             var used = content.paddingTop + content.paddingBottom
-            for (i in 0 until content.childCount) (content.getChildAt(i) as TextView).let { t ->
+            for (i in 0 until content.childCount) content.getChildAt(i).let { ch ->
+                if (ch !is TextView && ch.visibility == View.VISIBLE) used += ch.height
+                val t = ch as? TextView ?: return@let
                 if (t.visibility == View.VISIBLE) {
                     used += t.height + (t.layoutParams as android.widget.LinearLayout.LayoutParams).topMargin
                     for (l in 0 until t.lineCount) assertEquals("${t.text} in $w x $h", 0, t.layout.getEllipsisCount(l))
@@ -117,5 +119,23 @@ class WidgetTest {
         WordWidget().onReceive(c, tap); assertNotEquals(a, id(Store.current(c))); assertFalse(Store.revealed(c))
         assertNotNull(shadowOf(m).getViewFor(wid))
         assertNotNull(shadowOf(c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextScheduledAlarm)
+    }
+
+    @Test fun speakerReadsWhatIsShown() {
+        set(); val w = Store.words(c)[2]
+        val v = drawQuiet(300, 160, w).findViewById<View>(R.id.speak)
+        assertEquals(View.VISIBLE, v.visibility); v.performClick()
+        val i = shadowOf(c as android.app.Application).nextStartedActivity
+        assertEquals("com.dvaosem.word28.widget.SpeakActivity", i.component!!.className); assertEquals("by the way. By the way, who won?", i.getStringExtra("text"))
+        drawQuiet(160, 200, w).let { n -> assertEquals(View.GONE, n.findViewById<View>(R.id.speak).visibility); assertEquals(View.VISIBLE, n.findViewById<View>(R.id.speakLow).visibility) }
+        set("showSpeak" to false); assertEquals(View.GONE, drawQuiet(300, 160, w).findViewById<View>(R.id.speak).visibility)
+
+        org.robolectric.shadows.ShadowTextToSpeech.addLanguageAvailability(java.util.Locale.UK)
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager; am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 5, 0)
+        val a = org.robolectric.Robolectric.buildActivity(com.dvaosem.word28.widget.SpeakActivity::class.java, i).setup()
+        val t = org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance()
+        shadowOf(t).onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals(i.getStringExtra("text"), shadowOf(t).lastSpokenText)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(21, java.util.concurrent.TimeUnit.SECONDS); assertTrue(a.get().isFinishing)
     }
 }
