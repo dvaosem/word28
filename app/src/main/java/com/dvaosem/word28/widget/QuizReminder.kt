@@ -57,7 +57,7 @@ class QuizReminder : BroadcastReceiver() {
             val open = PendingIntent.getActivity(c, 8, Intent(c, MainActivity::class.java).putExtra(EXTRA_QUIZ, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS)
             nm.notify(ID, NotificationCompat.Builder(c, "quiz").setSmallIcon(R.drawable.ic_quiz).setColor(0xFFD08B6C.toInt())
                 .setContentTitle(if (en) "Time for the quiz" else "Čas na kvíz")
-                .setContentText(if (en) "10 questions, about 2 minutes" else "10 otázok, asi 2 minúty")
+                .setContentText(if (en) "How many of today's words do you know?" else "Koľko z dnešných slov už vieš?")
                 .setContentIntent(open).setAutoCancel(true).build())
         }
 

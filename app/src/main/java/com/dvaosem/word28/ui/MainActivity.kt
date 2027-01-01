@@ -44,7 +44,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://$HOST/index.html"
-        private const val FEED_URL = "https://dvaosem.com/word28/words.json"
     }
 
     private lateinit var webView: WebView
@@ -87,13 +86,13 @@ class MainActivity : AppCompatActivity() {
         fun getState(): String {
             val w = Store.current(c)
             return JSONObject().put("id", w?.optString("id") ?: "").put("nextAt", Store.nextChange(System.currentTimeMillis(), Store.settings(c)))
-                .put("hist", JSONArray(Store.history(c))).put("shown", JSONArray(Store.shown(c))).toString()
+                .put("hist", JSONArray(Store.history(c))).put("today", JSONArray(Store.today(c))).toString()
         }
 
         @JavascriptInterface fun next() { Store.next(c); WordWidget.refresh(c) }
         @JavascriptInterface fun prev() { Store.prev(c); WordWidget.refresh(c) }
         @JavascriptInterface fun show(id: String) { Store.show(c, id); WordWidget.refresh(c) }
-        /** Spaced repetition; answers with the changed word. */
+        /** Known or not; answers with the changed word. */
         @JavascriptInterface fun grade(id: String, ok: Boolean): String = (Store.grade(c, id, ok) ?: JSONObject()).toString()
 
         /** Text shared from another app, once; empty when there is none. */
@@ -155,17 +154,11 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun shareFile(name: String, mime: String, base64: String) = share(name, mime, Base64.decode(base64, Base64.DEFAULT))
 
-        /** Word list of dvaosem.com; answers via window.w28OnFeed(text or null, manual). */
+        /** New words from dvaosem.com; answers via window.w28OnSync(number, or -1 for a failure, manual). */
         @JavascriptInterface
-        fun fetchFeed(manual: Boolean) {
-            Thread {
-                val text = try {
-                    OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
-                        .newCall(Request.Builder().url("$FEED_URL?t=${System.currentTimeMillis() / 600000}").header("User-Agent", "Mozilla/5.0 (Linux; Android) Word28").build())
-                        .execute().use { r -> if (r.isSuccessful) r.body?.string()?.also { JSONObject(it).getJSONArray("words") } else null }
-                } catch (e: Exception) { null }
-                jsCall("w28OnFeed", (if (text == null) "null" else JSONObject.quote(text)) + "," + manual)
-            }.start()
+        fun syncWords(manual: Boolean) {
+            if (!manual && !Store.syncDue(c)) return
+            Thread { val n = Store.sync(c); jsCall("w28OnSync", "$n,$manual") }.start()
         }
 
         @JavascriptInterface

@@ -4,8 +4,14 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 /**
  * The single source of truth: word list (files/words.json), settings and rotation state (SharedPreferences).
@@ -21,11 +27,20 @@ object Store {
     @Synchronized
     fun data(c: Context): JSONObject {
         val f = File(c.filesDir, FILE)
-        if (f.exists()) try { return JSONObject(f.readText()) } catch (e: Exception) { /* fall back to the starter list */ }
+        if (f.exists()) try { return JSONObject(f.readText()).also(::upgrade) } catch (e: Exception) { /* fall back to the starter list */ }
         val src = JSONObject(c.assets.open("words.json").bufferedReader().use { it.readText() })
         val words = src.getJSONArray("words")
         for (i in 0 until words.length()) words.getJSONObject(i).let { if (!it.has("id")) it.put("id", "b" + key(it.optString("en"))) }
         return JSONObject().put("v", 1).put("words", words).put("removed", JSONArray())
+    }
+
+    /** Version 4 kept steps (box) and dates (due): a word answered right is now known, one answered wrong comes back. */
+    private fun upgrade(d: JSONObject) {
+        val a = d.optJSONArray("words") ?: return
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { w ->
+            if (w.optInt("box") > 0) w.put("known", true) else if (w.optLong("due") > 0 && !w.optBoolean("known")) w.put("miss", 1)
+            w.remove("box"); w.remove("due")
+        }
     }
 
     /** Refuses anything that is not a word list, so a bad call can never wipe the stored one. */
@@ -42,7 +57,7 @@ object Store {
 
     // ---------- settings ----------
 
-    val DEFAULTS: JSONObject get() = JSONObject("""{"interval":60,"order":"smart","learn":20,"quiet":false,"qFrom":"22:00","qTo":"06:00",
+    val DEFAULTS: JSONObject get() = JSONObject("""{"interval":60,"order":"smart","perDay":10,"quiet":false,"qFrom":"22:00","qTo":"06:00",
         "onlyFav":false,"skipKnown":true,"catsOff":[],"showSk":true,"showEx":true,"showExSk":true,"hideSk":false,"showSpeak":true,"speakPos":"word","showGrade":false,"quizOn":false,"quizAt":"19:00","quizLast":"","quizStreak":0,"tap":"next",
         "align":"left","valign":"center","font":"sans","bold":true,"size":28,"exSize":15,"color":"#FFFFFF","shadow":true,
         "bgColor":"#1C1B19","bgAlpha":0,"autoSync":true,"lang":"sk","theme":"dark"}""")
@@ -51,8 +66,8 @@ object Store {
         val out = DEFAULTS
         val saved = try { JSONObject(prefs(c).getString("settings", "{}")!!) } catch (e: Exception) { JSONObject() }
         for (k in saved.keys()) out.put(k, saved.get(k))
-        // settings from before spaced repetition: move from the old default to the new one, once
-        if (!saved.has("learn") && saved.optString("order") == "shuffle") out.put("order", "smart")
+        // settings from before the words of the day: move from the old default to the new one, once
+        if (!saved.has("learn") && !saved.has("perDay") && saved.optString("order") == "shuffle") out.put("order", "smart")
         return out
     }
 
@@ -62,7 +77,7 @@ object Store {
         return true
     }
 
-    // ---------- rotation state: {cur, slot, revealed, seen:[ids of this round], hist:[ids], shown:{id: last time}} ----------
+    // ---------- rotation state: {cur, slot, revealed, seen:[ids of this round], hist:[ids], shown:{id: last time}, day, set:[ids of the day], used:{id: last day set}} ----------
 
     private fun state(c: Context) = try { JSONObject(prefs(c).getString("state", "{}")!!) } catch (e: Exception) { JSONObject() }
     private fun saveState(c: Context, s: JSONObject) = prefs(c).edit().putString("state", s.toString()).apply()
@@ -119,45 +134,86 @@ object Store {
         remember(st, id, System.currentTimeMillis()); saveState(c, st)
     }
 
-    // ---------- spaced repetition: a word has "box" (steps passed) and "due" (when to ask again, 0 = not graded yet) ----------
+    // ---------- learning: "known" words are done; "miss" counts wrong answers and brings a word back ----------
 
-    private const val HOUR = 3600000L
-    val STEPS = intArrayOf(1, 3, 7, 16, 35) // days; after the last one the word counts as learned
-
-    /** Knowing a word before it is due changes nothing, so repeating a quiz does not push words away too fast. */
     @Synchronized
-    fun grade(c: Context, id: String, ok: Boolean, now: Long = System.currentTimeMillis()): JSONObject? {
+    fun grade(c: Context, id: String, ok: Boolean): JSONObject? {
         val d = data(c); val a = d.getJSONArray("words")
         val w = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("id") == id } ?: return null
-        val box = w.optInt("box"); val due = w.optLong("due")
-        if (!ok) { w.put("box", 0).put("due", now + 3 * HOUR); w.remove("known") }
-        else if (due <= now) {
-            w.put("box", box + 1)
-            if (box >= STEPS.size) w.put("known", true).put("due", 0)
-            else w.put("due", now + (STEPS[box] * 24 - 2) * HOUR)
-        }
+        if (ok) { w.put("known", true); w.remove("miss") } else { w.remove("known"); w.put("miss", w.optInt("miss") + 1) }
         saveData(c, d.toString())
         return w
     }
 
+    private fun dayOf(now: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+
     /**
-     * Due words first; then new ones until [learn] words are being learned; then the learned ones that were not graded yet, in turn.
-     * A word is not shown again within three hours.
+     * The words of the day: the widget shows them all day and the evening quiz asks exactly these.
+     * At most half of them are old ones (wrong before, or shown on another day and never confirmed), so every day brings something new.
      */
-    private fun smart(pool: List<JSONObject>, st: JSONObject, now: Long, learn: Int): JSONObject {
-        val shown = st.optJSONObject("shown") ?: JSONObject()
-        fun last(w: JSONObject) = shown.optLong(w.optString("id"))
-        fun due(w: JSONObject) = w.optLong("due")
-        val cand = pool.filter { it.optString("id") != st.optString("cur") }.ifEmpty { pool }
-        cand.filter { due(it) in 1..now && last(it) <= now - 3 * HOUR }.minByOrNull { due(it) }?.let { return it }
-        val fresh = cand.filter { last(it) == 0L && due(it) == 0L }
-        val learning = pool.count { last(it) > 0 && it.optInt("box") < 3 && !it.optBoolean("known") }
-        if (learning < learn && fresh.isNotEmpty()) return fresh.random()
-        return cand.filter { last(it) > 0 && due(it) == 0L }.minByOrNull { last(it) }
-            ?: fresh.randomOrNull() ?: cand.minByOrNull { last(it) }!!
+    private fun daySet(words: List<JSONObject>, s: JSONObject, st: JSONObject, now: Long): List<JSONObject> {
+        val n = s.optInt("perDay", 10).coerceIn(4, 30); val day = dayOf(now); val same = st.optString("day") == day
+        val byId = words.associateBy { it.optString("id") }
+        val have = if (same) list(st.optJSONArray("set")).mapNotNull { byId[it] } else emptyList()
+        if (same && have.isNotEmpty() && st.optInt("setSize") == n) return have
+        val used = st.optJSONObject("used") ?: JSONObject()
+        fun id(w: JSONObject) = w.optString("id")
+        val off = list(s.optJSONArray("catsOff")).toSet(); val taken = have.map(::id).toSet()
+        val free = words.filter { id(it) !in taken }
+        val learn = free.filter { !it.optBoolean("known") && it.optString("cat") !in off && (!s.optBoolean("onlyFav") || it.optBoolean("fav")) }
+        fun old(w: JSONObject) = w.optInt("miss") > 0 || used.has(id(w))
+        val back = learn.filter(::old).sortedBy { used.optLong(id(it)) }; val half = (n / 2 - have.count(::old)).coerceAtLeast(0)
+        val rest = learn.filterNot(::old).shuffled() + back.drop(half) + free.filter { it !in learn && !it.optBoolean("known") }.shuffled() + free.filter { it.optBoolean("known") }.shuffled()
+        val set = (have + back.take(half) + rest).take(n)
+        set.forEach { used.put(id(it), now) }
+        st.put("day", day).put("setSize", n).put("set", JSONArray(set.map(::id))).put("used", used)
+        return set
     }
 
-    fun shown(c: Context): List<String> = state(c).optJSONObject("shown")?.keys()?.asSequence()?.toList() ?: emptyList()
+    @Synchronized
+    fun today(c: Context, now: Long = System.currentTimeMillis()): List<String> {
+        val st = state(c); val set = daySet(words(c), settings(c), st, now); saveState(c, st)
+        return set.map { it.optString("id") }
+    }
+
+    /** The day's words in turn, the longest unseen first; those marked as known drop out. */
+    private fun smart(words: List<JSONObject>, s: JSONObject, st: JSONObject, now: Long): JSONObject {
+        val set = daySet(words, s, st, now); val shown = st.optJSONObject("shown") ?: JSONObject()
+        val others = set.filter { it.optString("id") != st.optString("cur") }
+        return others.filter { !it.optBoolean("known") }.ifEmpty { others }.ifEmpty { set }.minByOrNull { shown.optLong(it.optString("id")) }!!
+    }
+
+    // ---------- new words from dvaosem.com ----------
+
+    private const val FEED_URL = "https://dvaosem.com/word28/words.json"
+
+    /** Adds the words that are neither in the list nor deleted from it. */
+    @Synchronized
+    fun merge(c: Context, feed: String): Int {
+        val src = JSONObject(feed).getJSONArray("words"); val d = data(c); val a = d.getJSONArray("words")
+        val have = (0 until a.length()).map { key(a.getJSONObject(it).optString("en")) }.toMutableSet().apply { addAll(list(d.optJSONArray("removed"))) }
+        val out = JSONArray(); var n = 0
+        for (i in 0 until src.length()) {
+            val w = src.optJSONObject(i) ?: continue
+            val en = w.optString("en").trim().take(120); val sk = w.optString("sk").trim().take(200)
+            if (en.isEmpty() || sk.isEmpty() || !have.add(key(en))) continue
+            out.put(JSONObject().put("id", "b" + key(en)).put("en", en).put("sk", sk).put("ex", w.optString("ex").take(400)).put("exSk", w.optString("exSk").take(400)).put("cat", w.optString("cat").take(60))); n++
+        }
+        if (n == 0) return 0
+        for (i in 0 until a.length()) out.put(a.get(i))
+        return if (saveData(c, d.put("words", out).toString())) n else -1
+    }
+
+    /** Number of new words, or -1 when the list could not be loaded. Blocking. */
+    fun sync(c: Context, seconds: Long = 20): Int = try {
+        val text = OkHttpClient.Builder().callTimeout(seconds, TimeUnit.SECONDS).build()
+            .newCall(Request.Builder().url("$FEED_URL?t=${System.currentTimeMillis() / 600000}").header("User-Agent", "Mozilla/5.0 (Linux; Android) Word28").build())
+            .execute().use { if (it.isSuccessful) it.body!!.string() else null }
+        if (text == null) -1 else merge(c, text).also { if (it >= 0) prefs(c).edit().putLong("sync", System.currentTimeMillis()).apply() }
+    } catch (e: Exception) { -1 }
+
+    fun syncDue(c: Context) = settings(c).optBoolean("autoSync") && System.currentTimeMillis() - prefs(c).getLong("sync", 0) > 20 * 3600000L
+
 
     fun revealed(c: Context) = state(c).optBoolean("revealed")
     @Synchronized fun reveal(c: Context) { saveState(c, state(c).put("revealed", true)) }
@@ -173,7 +229,7 @@ object Store {
 
     private fun advance(c: Context, words: List<JSONObject>, s: JSONObject, st: JSONObject, now: Long): JSONObject {
         val pool = pool(words, s); val cur = st.optString("cur")
-        val pick = if (s.optString("order") == "smart") smart(pool, st, now, s.optInt("learn", 20))
+        val pick = if (s.optString("order") == "smart") smart(words, s, st, now)
         else if (s.optString("order") == "list") {
             val at = words.indexOfFirst { it.optString("id") == cur }
             val ids = pool.map { it.optString("id") }.toSet()

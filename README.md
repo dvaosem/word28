@@ -7,7 +7,7 @@ Anglické slovíčka na ploche Androidu: slovo alebo fráza, slovenský preklad 
 ## Čo vie
 - Widget: priehľadné alebo farebné pozadie, farba, písmo, veľkosť, zarovnanie, tieň, reproduktor na prečítanie, skúšanie (preklad až po ťuknutí)
 - Rotácia: 15 minút až 1 deň, náhodne bez opakovania alebo podľa zoznamu, nočný pokoj, kategórie, obľúbené, vynechanie naučených
-- Opakovanie podľa pamäti: čo nevieš, príde o 3 hodiny; čo vieš, o 1, 3, 7, 16 a 35 dní, potom je slovo naučené. Tlačidlá Viem / Neviem v appke aj na widgete
+- Slová dňa: widget cez deň ukazuje 10 slov a večerný kvíz skúša práve tie. Čo vieš, ide do Poznám, čo nevieš, sa vráti v ďalších dňoch (najviac polovica dňa, zvyšok je nový). Tlačidlá Viem / Neviem v appke aj na widgete
 - Kvíz: 10 otázok, séria dní, denná notifikácia v zvolenom čase
 - Pridanie slova z inej appky cez Zdieľať alebo ponuku pri označenom texte
 - Zoznam: pridať, upraviť, zmazať, hľadať, prečítať nahlas
@@ -17,7 +17,7 @@ Anglické slovíčka na ploche Androidu: slovo alebo fráza, slovenský preklad 
 ## Ako je to postavené
 - `web/` je celé rozhranie (jeden `index.html`) a základný zoznam `words.json`. Je pribalené v APK, takže appka funguje bez internetu; to isté beží na dvaosem.com/word28/
 - `app/` je Android časť v Kotline: `Store` (slová, nastavenia, rotácia), `WordWidget`, `MainActivity` (WebView + mostík `Word28`), `UpdateManager`
-- Každý push do `main` zostaví APK a vydá release `build-N`. Zmena iba vo `web/words.json` build nespúšťa, stačí ju nahrať na hosting
+- Každý push do `main` zostaví APK a vydá release `build-N`. Zmena iba vo `web/words.json` build nespúšťa, stačí ju nahrať na hosting. **Živý zoznam na hostingu je hlavný:** každý týždeň doň pribúdajú slová, preto ho pred úpravou v repozitári najprv stiahni
 
 ## Testy
 `./gradlew testDebugUnitTest` kreslí widget vo viacerých veľkostiach a kontroluje rotáciu.

@@ -78,25 +78,35 @@ class WidgetTest {
         Store.saveSettings(c, Store.DEFAULTS.put("order", "shuffle").toString()); assertEquals("shuffle", Store.settings(c).getString("order"))
     }
 
-    @Test fun gradingSteps() {
-        val id = id(Store.words(c)[0]); var now = at(9)
-        var w = Store.grade(c, id, false, now)!!; assertEquals(0, w.getInt("box")); assertEquals(now + 3 * H, w.getLong("due"))
-        w = Store.grade(c, id, true, now + H)!!; assertEquals("too early", 0, w.getInt("box"))
-        for (n in 1..5) { now = maxOf(now, w.getLong("due")); w = Store.grade(c, id, true, now)!!; assertEquals(n, w.getInt("box")); assertTrue(w.getLong("due") > now + 20 * H) }
-        w = Store.grade(c, id, true, w.getLong("due"))!!; assertTrue(w.getBoolean("known"))
-        assertFalse(Store.grade(c, id, false, now)!!.has("known"))
+    private val D = 24 * H
+
+    @Test fun gradingAndUpgrade() {
+        val w = id(Store.words(c)[0])
+        assertEquals(1, Store.grade(c, w, false)!!.getInt("miss")); assertTrue(Store.grade(c, w, true)!!.run { getBoolean("known") && !has("miss") }); assertFalse(Store.grade(c, w, false)!!.has("known"))
+        Store.saveData(c, """{"words":[{"id":"1","en":"a","sk":"x","box":2,"due":5},{"id":"2","en":"b","sk":"y","box":0,"due":5},{"id":"3","en":"c","sk":"z"}]}""")
+        val l = Store.words(c); assertTrue(l[0].getBoolean("known")); assertEquals(1, l[1].getInt("miss")); assertTrue(l.none { it.has("box") || it.has("due") || l[2].has("miss") })
     }
 
-    @Test fun smartOrder() {
-        set("order" to "smart", "learn" to 5, "interval" to 60)
-        val first = (0 until 5).map { id(Store.current(c, at(8) + it * H)) }; assertEquals(5, first.toSet().size)
-        assertEquals("the oldest one comes back", first[0], id(Store.current(c, at(13)))); assertEquals(first[1], id(Store.current(c, at(14))))
-        Store.grade(c, first[1], false, at(14))
-        assertEquals(first[2], id(Store.current(c, at(15)))); assertEquals(first[3], id(Store.current(c, at(16))))
-        assertEquals("not known: back after 3 h", first[1], id(Store.current(c, at(17))))
-        for (i in 0..200) assertNotNull(Store.next(c, at(18) + i * H))
-        for (w in Store.words(c)) for (d in 0..7) Store.grade(c, id(w), true, at(1, 0, 30) + d * 40L * 24 * H)
-        assertNotNull(Store.next(c, at(20)))
+    @Test fun wordsOfTheDay() {
+        set("order" to "smart", "perDay" to 10)
+        val day1 = Store.today(c, at(7)); assertEquals(10, day1.toSet().size); assertEquals(day1, Store.today(c, at(22)))
+        val shown = (0 until 10).map { id(Store.current(c, at(8) + it * H)) }
+        assertEquals("the widget shows exactly the quiz words", day1.toSet(), shown.toSet())
+        day1.take(7).forEach { Store.grade(c, it, true) }; day1.drop(7).forEach { Store.grade(c, it, false) }
+        for (h in 19..22) assertTrue("known ones drop out", id(Store.current(c, at(h))) in day1.drop(7))
+        val day2 = Store.today(c, at(7) + D)
+        assertTrue("the wrong ones are back", day2.containsAll(day1.drop(7))); assertTrue("known are not", day2.none { it in day1.take(7) }); assertEquals(10, day2.size)
+        // ten days without any quiz: at least half of each day is new
+        var seen = (day1 + day2).toSet()
+        for (d in 2..11) { val t = Store.today(c, at(7) + d * D); assertTrue(t.count { it !in seen } >= 5); seen = seen + t }
+        set("order" to "smart", "perDay" to 14); val more = Store.today(c, at(9) + 11 * D); assertEquals(14, more.toSet().size)
+        Store.words(c).forEach { Store.grade(c, id(it), true) }; assertEquals(14, Store.today(c, at(7) + 20 * D).size); assertNotNull(Store.current(c, at(8) + 20 * D))
+    }
+
+    @Test fun feedAddsOnlyNewWords() {
+        val d = Store.data(c); d.getJSONArray("removed").put("gone"); Store.saveData(c, d.toString()); val n = Store.words(c).size
+        val feed = """{"words":[{"en":"By the way","sk":"x"},{"en":"Gone","sk":"x"},{"en":"","sk":"x"},{"en":"brand new","sk":"nový","ex":"E.","exSk":"P.","cat":"K"},{"en":"brand new","sk":"2"},5]}"""
+        assertEquals(1, Store.merge(c, feed)); assertEquals(0, Store.merge(c, feed)); assertEquals(n + 1, Store.words(c).size); assertEquals("brand new", Store.words(c)[0].getString("en"))
     }
 
     @Test fun widgetGrades() {
@@ -105,7 +115,7 @@ class WidgetTest {
         Store.current(c); Store.reveal(c); val v = drawQuiet(300, 200, w)
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.grade).visibility); v.findViewById<View>(R.id.know).performClick()
         val i = shadowOf(c as android.app.Application).broadcastIntents.last(); WordWidget().onReceive(c, i)
-        assertEquals(1, Store.words(c)[2].getInt("box"))
+        assertTrue(Store.words(c)[2].getBoolean("known"))
         set("showGrade" to true); draw("grade", 300, 200, w); draw("gradeNarrow", 170, 220, Store.words(c)[3])
     }
 

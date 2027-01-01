@@ -46,7 +46,12 @@ class WordWidget : AppWidgetProvider() {
                 i.getStringExtra("id")?.let { Store.grade(c, it, i.action == ACTION_KNOW) }
                 Store.next(c); refresh(c)
             }
-            ACTION_TICK, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            ACTION_TICK -> {
+                refresh(c)
+                // once a day, new words come in even when the app is never opened
+                if (Store.syncDue(c)) { val done = goAsync(); Thread { try { Store.sync(c, 8) } finally { done?.finish() } }.start() }
+            }
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> refresh(c)
             else -> super.onReceive(c, i)
         }
